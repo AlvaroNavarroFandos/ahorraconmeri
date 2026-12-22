@@ -191,7 +191,14 @@
     background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);
     padding:18px 18px 16px; margin-bottom:14px;
   }
-  .split-top{ display:flex; align-items:stretch; }
+  .split-top{ display:flex; align-items:center; gap:10px; }
+  .split-ring{ position:relative; flex:0 0 auto; width:56px; height:56px; }
+  .split-ring svg{ width:100%; height:100%; }
+  .split-ring svg circle{ transition:stroke-dasharray .4s ease; }
+  .split-ring-pct{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:12px; font-weight:800; color:var(--text);
+  }
   .split-stat{ flex:1; min-width:0; }
   .split-stat.right{ text-align:right; }
   .split-label{ display:flex; align-items:center; gap:7px; font-size:11.5px; color:var(--text-dim); font-weight:600; }
@@ -639,6 +646,14 @@
           <div class="split-label"><span class="dot" style="background:var(--income)"></span>Ingresos</div>
           <div class="split-value pos" id="tileIncome">0 €</div>
         </div>
+        <div class="split-ring" id="splitRing">
+          <svg viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="26" fill="none" stroke="var(--income)" stroke-width="7"/>
+            <circle id="splitRingExp" cx="32" cy="32" r="26" fill="none" stroke="var(--danger)" stroke-width="7"
+              stroke-dasharray="0 163.36" stroke-linecap="round" transform="rotate(-90 32 32)"/>
+          </svg>
+          <div class="split-ring-pct" id="splitRingPct">0%</div>
+        </div>
         <div class="split-stat right">
           <div class="split-label">Gasto total<span class="dot" style="background:var(--violet)"></span></div>
           <div class="split-value neg" id="tileTotal">0 €</div>
@@ -1066,13 +1081,20 @@
   }
 
   function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
-  function todayISO(){ return new Date().toISOString().slice(0,10); }
+  // Local-time date helpers. Deliberately NOT using toISOString() here: that converts to UTC,
+  // and Spain is UTC+1/+2, so for 1-2 hours after local midnight toISOString() would still
+  // report yesterday's date/month. Everything that means "today" for the user must use the
+  // device's local calendar date, not UTC.
+  function pad2(n){ return (n<10?"0":"")+n; }
+  function localISODate(d){ d = d || new Date(); return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate()); }
+  function localMonthKey(d){ d = d || new Date(); return d.getFullYear()+"-"+pad2(d.getMonth()+1); }
+  function todayISO(){ return localISODate(new Date()); }
   function monthKey(d){ return d.slice(0,7); }
 
   function seedExampleState(){
     var now = new Date();
     var y = now.getFullYear(), m = now.getMonth();
-    function d(day){ var dt = new Date(y, m, day); return dt.toISOString().slice(0,10); }
+    function d(day){ return localISODate(new Date(y, m, day)); }
     var s = defaultState();
     s.isExample = true;
     s.fixedIncomes = [
@@ -1108,7 +1130,7 @@
   /* ---------- Fixed auto-logging ---------- */
   function runAutoLog(){
     var today = new Date();
-    var currentMonth = today.toISOString().slice(0,7);
+    var currentMonth = localMonthKey(today);
     var day = today.getDate();
     var changed = false;
     state.fixedExpenses.forEach(function(fx){
@@ -1257,6 +1279,14 @@
     document.getElementById("splitBarVariable").style.width = variablePct+"%";
     document.getElementById("tileFixedPct").textContent = totalExpense>0 ? " · "+fixedPct+"%" : "";
     document.getElementById("tileVariablePct").textContent = totalExpense>0 ? " · "+variablePct+"%" : "";
+
+    // Ring: % of income already eaten by expenses (red), rest stays income-green.
+    var ringCircumference = 2*Math.PI*26;
+    var spentPct = totalIncome>0 ? (totalExpense/totalIncome)*100 : (totalExpense>0 ? 100 : 0);
+    var ringFrac = Math.max(0, Math.min(1, spentPct/100));
+    var ringLen = ringCircumference*ringFrac;
+    document.getElementById("splitRingExp").setAttribute("stroke-dasharray", ringLen+" "+(ringCircumference-ringLen));
+    document.getElementById("splitRingPct").textContent = Math.round(spentPct)+"%";
 
     // saved this month / this year (always real current month/year regardless of filter)
     var monthRange = getPeriodRange("month", 0);
@@ -1767,7 +1797,7 @@
     });
   }
 
-  function currentMonthKey(){ return new Date().toISOString().slice(0,7); }
+  function currentMonthKey(){ return localMonthKey(new Date()); }
 
   function renderFixedList(){
     var el = document.getElementById("fixedList");
