@@ -238,8 +238,10 @@
   .row{
     display:flex; align-items:center; gap:11px; padding:11px 0;
     border-bottom:1px solid var(--border);
+    border-radius:10px; transition:background .12s; -webkit-user-select:none; user-select:none;
   }
   .row:last-child{ border-bottom:none; }
+  .row.row-pressing{ background:var(--surface-2); }
   .badge{
     width:36px; height:36px; border-radius:11px; flex:0 0 auto;
     display:flex; align-items:center; justify-content:center;
@@ -765,6 +767,22 @@
     <div class="sheet-opt" data-go="income">
       <div class="badge" style="background:var(--income-soft);"><svg viewBox="0 0 24 24" fill="none" stroke="var(--income)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg></div>
       <span>Ingreso</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SHEET: Acciones de fila (mantener pulsado) ===== -->
+<div class="sheet-backdrop hidden" id="rowActionSheet">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="rowActionTitle">Elemento</div>
+    <div class="sheet-opt" id="rowActionEdit">
+      <div class="badge" style="background:rgba(47,111,237,0.16);"><svg viewBox="0 0 24 24" fill="none" stroke="#2F6FED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5l4 4L7 21l-4.6.9.9-4.6z"/></svg></div>
+      <span>Editar</span>
+    </div>
+    <div class="sheet-opt" id="rowActionDelete">
+      <div class="badge" style="background:var(--danger-soft);"><svg viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m2 0l-1 13a1 1 0 01-1 1H8a1 1 0 01-1-1L6 7"/></svg></div>
+      <span style="color:var(--danger);">Eliminar</span>
     </div>
   </div>
 </div>
@@ -1676,34 +1694,47 @@
     prog.innerHTML = cards.map(function(_, i){ return '<div class="seg'+(i===0?' on':'')+'"><i></i></div>'; }).join("");
   }
 
-  var wrappedObserver = null;
+  var wrappedCount = 0;
+  var wrappedIndex = 0;
+  var wrappedScrollRAF = null;
+
+  function wrappedApplyIndex(idx){
+    wrappedIndex = idx;
+    var segs = document.querySelectorAll("#wrappedProgress .seg");
+    Array.prototype.forEach.call(segs, function(seg, i){ seg.classList.toggle("on", i<=idx); });
+    Array.prototype.forEach.call(document.querySelectorAll(".wrapped-card"), function(card){
+      card.classList.toggle("in", parseInt(card.getAttribute("data-wi"),10)===idx);
+    });
+  }
+  function wrappedOnScroll(){
+    if(wrappedScrollRAF) return;
+    wrappedScrollRAF = requestAnimationFrame(function(){
+      wrappedScrollRAF = null;
+      var scroller = document.getElementById("wrappedScroll");
+      var h = scroller.clientHeight || 1;
+      var idx = Math.round(scroller.scrollTop / h);
+      idx = Math.max(0, Math.min(wrappedCount-1, idx));
+      if(idx!==wrappedIndex) wrappedApplyIndex(idx);
+    });
+  }
+  function wrappedGoTo(idx){
+    var scroller = document.getElementById("wrappedScroll");
+    idx = Math.max(0, Math.min(wrappedCount-1, idx));
+    scroller.scrollTo({ top: idx*scroller.clientHeight, behavior:"smooth" });
+    wrappedApplyIndex(idx);
+  }
+
   function openWrapped(){
     renderWrapped();
+    wrappedCount = document.querySelectorAll(".wrapped-card").length;
     var ov = document.getElementById("wrappedOverlay");
     var scroller = document.getElementById("wrappedScroll");
     ov.classList.remove("hidden");
     scroller.scrollTop = 0;
-    var firstCard = document.querySelector(".wrapped-card");
-    if(firstCard) firstCard.classList.add("in");
-
-    if(wrappedObserver) wrappedObserver.disconnect();
-    var segs = document.querySelectorAll("#wrappedProgress .seg");
-    wrappedObserver = new IntersectionObserver(function(entries){
-      entries.forEach(function(entry){
-        var idx = parseInt(entry.target.getAttribute("data-wi"), 10);
-        entry.target.classList.toggle("in", entry.isIntersecting && entry.intersectionRatio>0.5);
-        if(entry.isIntersecting && entry.intersectionRatio>0.5){
-          Array.prototype.forEach.call(segs, function(seg, i){ seg.classList.toggle("on", i<=idx); });
-        }
-      });
-    }, { root:scroller, threshold:[0, 0.5, 1] });
-    Array.prototype.forEach.call(document.querySelectorAll(".wrapped-card"), function(card){
-      wrappedObserver.observe(card);
-    });
+    wrappedApplyIndex(0);
   }
   function closeWrapped(){
     document.getElementById("wrappedOverlay").classList.add("hidden");
-    if(wrappedObserver){ wrappedObserver.disconnect(); wrappedObserver=null; }
   }
   function initWrapped(){
     document.getElementById("optWrapped").addEventListener("click", function(){
@@ -1711,8 +1742,13 @@
       openWrapped();
     });
     document.getElementById("wrappedClose").addEventListener("click", closeWrapped);
-    document.getElementById("wrappedOverlay").addEventListener("click", function(e){
-      if(e.target.id==="wrappedOverlay") closeWrapped();
+    var scroller = document.getElementById("wrappedScroll");
+    scroller.addEventListener("scroll", wrappedOnScroll, { passive:true });
+    scroller.addEventListener("click", function(e){
+      var rect = scroller.getBoundingClientRect();
+      var x = e.clientX - rect.left;
+      if(x < rect.width*0.32) wrappedGoTo(wrappedIndex-1);
+      else wrappedGoTo(wrappedIndex+1);
     });
   }
 
@@ -1754,8 +1790,6 @@
         (fx.auto
           ? '<span class="row-action'+(loggedThisMonth?' done':'')+'" style="pointer-events:none;">'+(loggedThisMonth?'Pagado':'Pendiente')+'</span>'
           : '<button class="row-action'+(loggedThisMonth?' done':'')+'" data-mark="'+fx.id+'">'+(loggedThisMonth?'Pagado ✓':'Marcar pagado')+'</button>') +
-        '<button class="row-edit" data-editfx="'+fx.id+'">'+PENCIL_ICON+'</button>' +
-        '<button class="row-del" data-delfx="'+fx.id+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m2 0l-1 13a1 1 0 01-1 1H8a1 1 0 01-1-1L6 7"/></svg></button>' +
         '</div>';
     }).join("");
 
@@ -1771,16 +1805,14 @@
         renderFixedList(); renderDashboard();
       });
     });
-    Array.prototype.forEach.call(el.querySelectorAll("[data-editfx]"), function(btn){
-      btn.addEventListener("click", function(){ openFixedEdit(btn.getAttribute("data-editfx")); });
-    });
-    Array.prototype.forEach.call(el.querySelectorAll("[data-delfx]"), function(btn){
-      btn.addEventListener("click", function(){
-        var id = btn.getAttribute("data-delfx");
-        state.fixedExpenses = state.fixedExpenses.filter(function(f){ return f.id!==id; });
-        state.fixedLogs = state.fixedLogs.filter(function(l){ return l.fixedId!==id; });
-        saveState();
-        renderFixedList(); renderDashboard();
+    Array.prototype.forEach.call(el.querySelectorAll(".row[data-fx]"), function(row){
+      var id = row.getAttribute("data-fx");
+      wireRowLongPress(row, function(){
+        var fx = state.fixedExpenses.find(function(f){ return f.id===id; });
+        return fx ? fx.name : "Gasto fijo";
+      }, function(){ openFixedEdit(id); }, function(){
+        var fx = state.fixedExpenses.find(function(f){ return f.id===id; });
+        if(confirm('¿Eliminar "'+(fx?fx.name:"este gasto fijo")+'"?')) deleteFixedExpense(id);
       });
     });
   }
@@ -1915,22 +1947,20 @@
     if(list.length===0){ el.innerHTML = '<div class="empty-note">No hay gastos variables aquí todavía.</div>'; return; }
     el.innerHTML = list.map(function(v){
       var c = cat(v.category);
-      return '<div class="row">' + badge(v.category) +
+      return '<div class="row" data-vx="'+v.id+'">' + badge(v.category) +
         '<div class="row-main"><div class="row-title">'+(v.note||c.name)+'</div>' +
         '<div class="row-sub">'+c.name+' · '+fmtDate(v.date)+'</div></div>' +
         '<div class="row-amt">'+fmt(v.amount)+'</div>' +
-        '<button class="row-edit" data-editvx="'+v.id+'">'+PENCIL_ICON+'</button>' +
-        '<button class="row-del" data-delvx="'+v.id+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m2 0l-1 13a1 1 0 01-1 1H8a1 1 0 01-1-1L6 7"/></svg></button>' +
         '</div>';
     }).join("");
-    Array.prototype.forEach.call(el.querySelectorAll("[data-editvx]"), function(btn){
-      btn.addEventListener("click", function(){ openVariableEdit(btn.getAttribute("data-editvx")); });
-    });
-    Array.prototype.forEach.call(el.querySelectorAll("[data-delvx]"), function(btn){
-      btn.addEventListener("click", function(){
-        var id = btn.getAttribute("data-delvx");
-        state.variableExpenses = state.variableExpenses.filter(function(v){ return v.id!==id; });
-        saveState(); renderVariableList(); renderDashboard();
+    Array.prototype.forEach.call(el.querySelectorAll(".row[data-vx]"), function(row){
+      var id = row.getAttribute("data-vx");
+      wireRowLongPress(row, function(){
+        var v = state.variableExpenses.find(function(x){ return x.id===id; });
+        return v ? (v.note||cat(v.category).name) : "Gasto";
+      }, function(){ openVariableEdit(id); }, function(){
+        var v = state.variableExpenses.find(function(x){ return x.id===id; });
+        if(confirm('¿Eliminar "'+(v?(v.note||cat(v.category).name):"este gasto")+'"?')) deleteVariableExpense(id);
       });
     });
   }
@@ -2068,20 +2098,15 @@
     el.innerHTML = state.fixedIncomes.map(function(fi){
       var loggedThisMonth = state.incomeLogs.some(function(l){ return l.fixedIncomeId===fi.id && l.month===cm; });
       var fic = incomeCat(fi.category);
-      return '<div class="row">' + incomeBadge(fi.category) +
+      return '<div class="row" data-fi="'+fi.id+'">' + incomeBadge(fi.category) +
         '<div class="row-main"><div class="row-title">'+fi.name+'</div>' +
         '<div class="row-sub">'+fic.name+' · día '+fi.day+(fi.auto?' · automático':'')+'</div></div>' +
         '<div class="row-amt pos">+'+fmt(fi.amount)+'</div>' +
         (fi.auto
           ? '<span class="row-action'+(loggedThisMonth?' done':'')+'" style="pointer-events:none;">'+(loggedThisMonth?'Recibido':'Pendiente')+'</span>'
           : '<button class="row-action'+(loggedThisMonth?' done':'')+'" data-markfi="'+fi.id+'">'+(loggedThisMonth?'Recibido ✓':'Marcar recibido')+'</button>') +
-        '<button class="row-edit" data-editfi="'+fi.id+'">'+PENCIL_ICON+'</button>' +
-        '<button class="row-del" data-delfi="'+fi.id+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m2 0l-1 13a1 1 0 01-1 1H8a1 1 0 01-1-1L6 7"/></svg></button>' +
         '</div>';
     }).join("");
-    Array.prototype.forEach.call(el.querySelectorAll("[data-editfi]"), function(btn){
-      btn.addEventListener("click", function(){ openFixedIncomeEdit(btn.getAttribute("data-editfi")); });
-    });
     Array.prototype.forEach.call(el.querySelectorAll("[data-markfi]"), function(btn){
       btn.addEventListener("click", function(){
         var id = btn.getAttribute("data-markfi");
@@ -2094,13 +2119,14 @@
         renderFixedIncomeList(); renderDashboard();
       });
     });
-    Array.prototype.forEach.call(el.querySelectorAll("[data-delfi]"), function(btn){
-      btn.addEventListener("click", function(){
-        var id = btn.getAttribute("data-delfi");
-        state.fixedIncomes = state.fixedIncomes.filter(function(f){ return f.id!==id; });
-        state.incomeLogs = state.incomeLogs.filter(function(l){ return l.fixedIncomeId!==id; });
-        saveState();
-        renderFixedIncomeList(); renderDashboard();
+    Array.prototype.forEach.call(el.querySelectorAll(".row[data-fi]"), function(row){
+      var id = row.getAttribute("data-fi");
+      wireRowLongPress(row, function(){
+        var fi = state.fixedIncomes.find(function(f){ return f.id===id; });
+        return fi ? fi.name : "Ingreso fijo";
+      }, function(){ openFixedIncomeEdit(id); }, function(){
+        var fi = state.fixedIncomes.find(function(f){ return f.id===id; });
+        if(confirm('¿Eliminar "'+(fi?fi.name:"este ingreso fijo")+'"?')) deleteFixedIncome(id);
       });
     });
   }
@@ -2111,21 +2137,19 @@
     if(list.length===0){ el.innerHTML = '<div class="empty-note">No hay ingresos registrados todavía.</div>'; return; }
     el.innerHTML = list.map(function(i){
       var ic = incomeCat(i.category);
-      return '<div class="row">' + incomeBadge(i.category) +
+      return '<div class="row" data-in="'+i.id+'">' + incomeBadge(i.category) +
         '<div class="row-main"><div class="row-title">'+(i.name||ic.name)+'</div><div class="row-sub">'+ic.name+' · '+fmtDate(i.date)+'</div></div>' +
         '<div class="row-amt pos">+'+fmt(i.amount)+'</div>' +
-        '<button class="row-edit" data-editin="'+i.id+'">'+PENCIL_ICON+'</button>' +
-        '<button class="row-del" data-delin="'+i.id+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m2 0l-1 13a1 1 0 01-1 1H8a1 1 0 01-1-1L6 7"/></svg></button>' +
         '</div>';
     }).join("");
-    Array.prototype.forEach.call(el.querySelectorAll("[data-editin]"), function(btn){
-      btn.addEventListener("click", function(){ openIncomeEdit(btn.getAttribute("data-editin")); });
-    });
-    Array.prototype.forEach.call(el.querySelectorAll("[data-delin]"), function(btn){
-      btn.addEventListener("click", function(){
-        var id = btn.getAttribute("data-delin");
-        state.incomes = state.incomes.filter(function(i){ return i.id!==id; });
-        saveState(); renderIncomeList(); renderDashboard();
+    Array.prototype.forEach.call(el.querySelectorAll(".row[data-in]"), function(row){
+      var id = row.getAttribute("data-in");
+      wireRowLongPress(row, function(){
+        var i = state.incomes.find(function(x){ return x.id===id; });
+        return i ? (i.name||incomeCat(i.category).name) : "Ingreso";
+      }, function(){ openIncomeEdit(id); }, function(){
+        var i = state.incomes.find(function(x){ return x.id===id; });
+        if(confirm('¿Eliminar "'+(i?(i.name||incomeCat(i.category).name):"este ingreso")+'"?')) deleteIncome(id);
       });
     });
   }
@@ -2190,6 +2214,68 @@
 
   /* ---------- Shared UI bits ---------- */
   function shake(){ /* minimal, non-intrusive validation cue */ }
+
+  /* ---------- Row long-press actions (edit / eliminar) ---------- */
+  var rowActionCtx = null;
+  function openRowActions(title, onEdit, onDelete){
+    rowActionCtx = { onEdit:onEdit, onDelete:onDelete };
+    document.getElementById("rowActionTitle").textContent = title;
+    document.getElementById("rowActionSheet").classList.remove("hidden");
+  }
+  function initRowActions(){
+    var backdrop = document.getElementById("rowActionSheet");
+    backdrop.addEventListener("click", function(e){ if(e.target===backdrop) backdrop.classList.add("hidden"); });
+    document.getElementById("rowActionEdit").addEventListener("click", function(){
+      backdrop.classList.add("hidden");
+      if(rowActionCtx && rowActionCtx.onEdit) rowActionCtx.onEdit();
+    });
+    document.getElementById("rowActionDelete").addEventListener("click", function(){
+      backdrop.classList.add("hidden");
+      if(rowActionCtx && rowActionCtx.onDelete) rowActionCtx.onDelete();
+    });
+  }
+  function wireRowLongPress(rowEl, getTitle, onEdit, onDelete){
+    var timer = null, moved = false, sx = 0, sy = 0, pressing = false;
+    function cancel(){
+      clearTimeout(timer); timer = null;
+      if(pressing){ rowEl.classList.remove("row-pressing"); pressing = false; }
+    }
+    rowEl.addEventListener("pointerdown", function(e){
+      if(e.target.closest("button")) return;
+      moved = false; sx = e.clientX; sy = e.clientY;
+      pressing = true; rowEl.classList.add("row-pressing");
+      timer = setTimeout(function(){
+        pressing = false; rowEl.classList.remove("row-pressing");
+        if(navigator.vibrate){ try{ navigator.vibrate(10); }catch(err){} }
+        openRowActions(getTitle(), onEdit, onDelete);
+      }, 480);
+    });
+    rowEl.addEventListener("pointermove", function(e){
+      if(!timer) return;
+      if(Math.abs(e.clientX-sx)>10 || Math.abs(e.clientY-sy)>10){ moved = true; cancel(); }
+    });
+    ["pointerup","pointercancel","pointerleave"].forEach(function(ev){ rowEl.addEventListener(ev, cancel); });
+    rowEl.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  }
+
+  function deleteFixedExpense(id){
+    state.fixedExpenses = state.fixedExpenses.filter(function(f){ return f.id!==id; });
+    state.fixedLogs = state.fixedLogs.filter(function(l){ return l.fixedId!==id; });
+    saveState(); renderFixedList(); renderDashboard();
+  }
+  function deleteVariableExpense(id){
+    state.variableExpenses = state.variableExpenses.filter(function(v){ return v.id!==id; });
+    saveState(); renderVariableList(); renderDashboard();
+  }
+  function deleteFixedIncome(id){
+    state.fixedIncomes = state.fixedIncomes.filter(function(f){ return f.id!==id; });
+    state.incomeLogs = state.incomeLogs.filter(function(l){ return l.fixedIncomeId!==id; });
+    saveState(); renderFixedIncomeList(); renderDashboard();
+  }
+  function deleteIncome(id){
+    state.incomes = state.incomes.filter(function(i){ return i.id!==id; });
+    saveState(); renderIncomeList(); renderDashboard();
+  }
 
   var expensesSubView = "fixed";
   function renderExpensesPane(){
@@ -2457,6 +2543,7 @@
     initIncomeForm();
     initExpensesSeg();
     initFinanceSeg();
+    initRowActions();
     initGoals();
     initBudgets();
     initWrapped();
