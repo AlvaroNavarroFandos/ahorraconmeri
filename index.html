@@ -261,6 +261,18 @@
     color:var(--text-dim); font-size:11px; font-weight:700; padding:7px 10px; border-radius:9px;
     white-space:nowrap;
   }
+  /* Movimientos: compact single-line row, kept as it was before the Finanzas redesign */
+  .row.row-flat{ flex-direction:row; align-items:center; gap:11px; padding:11px 0; }
+  .row.row-flat .row-main{ padding-top:0; }
+  .row.row-flat .row-title{
+    font-size:13.5px; font-weight:600; line-height:normal;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; overflow-wrap:normal;
+  }
+  .row.row-flat .row-sub{
+    font-size:11.5px; line-height:normal; margin-top:1px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; overflow-wrap:normal;
+  }
+  .row.row-flat .row-amt{ font-size:14px; font-weight:700; margin-right:0; }
   .row-action.done{ background:var(--accent-soft); border-color:rgba(43,219,163,0.38); color:var(--accent); }
   .row-toggle{
     flex:0 0 auto; width:38px; height:22px; border-radius:20px; background:var(--surface-2);
@@ -2215,9 +2227,9 @@
     el.innerHTML = items.map(function(it){
       var icon = it.isIncome ? incomeBadge(it.cat) : badge(it.cat);
       var tag = it.kind==="fixed" ? " · fijo" : (it.kind==="variable" ? " · variable" : "");
-      return '<div class="row"><div class="row-top">'+icon+
+      return '<div class="row row-flat">'+icon+
         '<div class="row-main"><div class="row-title">'+it.title+'</div><div class="row-sub">'+fmtDate(it.date)+tag+'</div></div>' +
-        '</div><div class="row-bottom"><div class="row-amt '+(it.amount>0?'pos':'neg')+'">'+(it.amount>0?'+':'')+fmt(it.amount)+'</div></div></div>';
+        '<div class="row-amt '+(it.amount>0?'pos':'neg')+'">'+(it.amount>0?'+':'')+fmt(it.amount)+'</div></div>';
     }).join("");
   }
 
