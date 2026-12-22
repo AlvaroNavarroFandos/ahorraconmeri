@@ -471,42 +471,77 @@
 
   /* ---------- Wrapped: resumen anual ---------- */
   .wrapped-overlay{
-    position:fixed; inset:0; z-index:400; background:#07080a;
-    overflow-y:auto; scroll-snap-type:y mandatory; -webkit-overflow-scrolling:touch;
+    position:fixed; inset:0; z-index:400; background:#07080a; overflow:hidden;
   }
   .wrapped-overlay.hidden{ display:none; }
+  .wrapped-scroll{
+    position:absolute; inset:0;
+    overflow-y:auto; scroll-snap-type:y mandatory; -webkit-overflow-scrolling:touch;
+  }
   .wrapped-close{
-    position:fixed; top:18px; right:18px; z-index:410; width:38px; height:38px; border-radius:50%;
-    background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.12);
+    position:fixed; top:calc(18px + var(--safe-t)); right:18px; z-index:410; width:38px; height:38px; border-radius:50%;
+    background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.16);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
     display:flex; align-items:center; justify-content:center; color:#fff;
   }
   .wrapped-close svg{ width:15px; height:15px; }
   .wrapped-card{
     scroll-snap-align:start; min-height:100vh; min-height:100dvh;
     display:flex; flex-direction:column; align-items:center; justify-content:center;
-    text-align:center; padding:48px 30px; position:relative; color:#fff;
+    text-align:center; padding:48px 30px; position:relative; color:#fff; overflow:hidden;
   }
+  .wrapped-card::before{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(900px 500px at 50% 112%, rgba(255,255,255,0.05), transparent 60%);
+  }
+  .wrapped-card::after{
+    content:""; position:absolute; inset:0; pointer-events:none; opacity:0.5;
+    background-image:radial-gradient(rgba(255,255,255,0.55) 1px, transparent 1.4px);
+    background-size:3px 3px; mix-blend-mode:overlay;
+  }
+  .wrapped-card > *{ position:relative; z-index:1; }
+  .wrapped-card > *{
+    opacity:0; transform:translateY(14px) scale(0.98);
+    transition:opacity .6s cubic-bezier(.22,.9,.3,1), transform .6s cubic-bezier(.22,.9,.3,1);
+  }
+  .wrapped-card.in .wrapped-logo{ transition-delay:.02s; }
+  .wrapped-card.in .wrapped-eyebrow{ transition-delay:.08s; }
+  .wrapped-card.in .wrapped-icon{ transition-delay:.08s; }
+  .wrapped-card.in .wrapped-title{ transition-delay:.16s; }
+  .wrapped-card.in .wrapped-big{ transition-delay:.16s; }
+  .wrapped-card.in .wrapped-chipline{ transition-delay:.26s; }
+  .wrapped-card.in .wrapped-sub{ transition-delay:.32s; }
+  .wrapped-card.in > *{ opacity:1; transform:translateY(0) scale(1); }
   .wrapped-eyebrow{
     font-size:11.5px; letter-spacing:1.6px; text-transform:uppercase; font-weight:800;
     opacity:0.68; margin-bottom:16px;
   }
-  .wrapped-icon{ margin-bottom:18px; opacity:0.92; }
+  .wrapped-icon{ margin-bottom:18px; filter:drop-shadow(0 6px 18px rgba(0,0,0,0.35)); }
   .wrapped-icon svg{ width:46px; height:46px; }
   .wrapped-big{
-    font-family:'Sora',sans-serif; font-size:42px; font-weight:800; line-height:1.14; margin-bottom:12px;
-    letter-spacing:-0.01em;
+    font-family:'Sora',sans-serif; font-size:44px; font-weight:800; line-height:1.14; margin-bottom:12px;
+    letter-spacing:-0.01em; text-shadow:0 2px 28px currentColor;
   }
   .wrapped-title{
-    font-family:'Sora',sans-serif; font-size:28px; font-weight:800; line-height:1.25; margin-bottom:14px;
+    font-family:'Sora',sans-serif; font-size:29px; font-weight:800; line-height:1.25; margin-bottom:14px;
+    background:linear-gradient(180deg, #fff, rgba(255,255,255,0.78));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
   }
   .wrapped-sub{ font-size:14.5px; opacity:0.78; max-width:300px; line-height:1.55; }
-  .wrapped-chipline{ display:flex; gap:22px; margin-top:4px; }
+  .wrapped-chipline{ display:flex; gap:14px; margin-top:4px; }
+  .wrapped-chip{
+    background:rgba(255,255,255,0.055); border:1px solid rgba(255,255,255,0.1);
+    border-radius:16px; padding:14px 20px; backdrop-filter:blur(6px);
+  }
   .wrapped-chip .n{ font-family:'Sora',sans-serif; font-size:26px; font-weight:800; }
   .wrapped-chip .l{ font-size:11px; opacity:0.68; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; margin-top:4px; }
-  .wrapped-progress{ position:fixed; top:18px; left:18px; right:70px; z-index:410; display:flex; gap:5px; }
-  .wrapped-progress .seg{ flex:1; height:3px; border-radius:2px; background:rgba(255,255,255,0.18); }
-  .wrapped-progress .seg.on{ background:rgba(255,255,255,0.85); }
-  .wrapped-logo{ width:52px; height:52px; border-radius:16px; margin-bottom:18px; object-fit:cover; }
+  .wrapped-progress{
+    position:fixed; top:calc(14px + var(--safe-t)); left:18px; right:70px; z-index:410; display:flex; gap:5px;
+  }
+  .wrapped-progress .seg{ flex:1; height:3px; border-radius:2px; background:rgba(255,255,255,0.18); overflow:hidden; }
+  .wrapped-progress .seg i{ display:block; width:0; height:100%; background:#fff; border-radius:2px; transition:width .35s ease; }
+  .wrapped-progress .seg.on i{ width:100%; }
+  .wrapped-logo{ width:54px; height:54px; border-radius:17px; margin-bottom:18px; object-fit:cover; box-shadow:0 10px 30px -8px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.1); }
 </style>
 </head>
 <body>
@@ -780,7 +815,7 @@
     <button class="sheet-close" data-modal-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="sheet-handle"></div>
     <div class="card-head" style="margin:4px 2px 12px;">
-      <div class="sheet-title" style="margin:0;">Registrar ingreso</div>
+      <div class="sheet-title" style="margin:0;" id="modalIncomeTitle">Registrar ingreso</div>
       <div class="seg" id="incomeModeSeg">
         <button data-im="single" class="active">Puntual</button>
         <button data-im="fixed">Fijo</button>
@@ -869,8 +904,11 @@
 
 <!-- ===== WRAPPED: Resumen anual ===== -->
 <div class="wrapped-overlay hidden" id="wrappedOverlay">
+  <div class="wrapped-progress" id="wrappedProgress"></div>
   <button class="wrapped-close" id="wrappedClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  <div id="wrappedCards"></div>
+  <div class="wrapped-scroll" id="wrappedScroll">
+    <div id="wrappedCards"></div>
+  </div>
 </div>
 
 <script>
@@ -1630,16 +1668,42 @@
     );
 
     el.innerHTML = cards.join("");
+    Array.prototype.forEach.call(el.querySelectorAll(".wrapped-card"), function(card, i){
+      card.setAttribute("data-wi", i);
+    });
+
+    var prog = document.getElementById("wrappedProgress");
+    prog.innerHTML = cards.map(function(_, i){ return '<div class="seg'+(i===0?' on':'')+'"><i></i></div>'; }).join("");
   }
 
+  var wrappedObserver = null;
   function openWrapped(){
     renderWrapped();
     var ov = document.getElementById("wrappedOverlay");
+    var scroller = document.getElementById("wrappedScroll");
     ov.classList.remove("hidden");
-    ov.scrollTop = 0;
+    scroller.scrollTop = 0;
+    var firstCard = document.querySelector(".wrapped-card");
+    if(firstCard) firstCard.classList.add("in");
+
+    if(wrappedObserver) wrappedObserver.disconnect();
+    var segs = document.querySelectorAll("#wrappedProgress .seg");
+    wrappedObserver = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        var idx = parseInt(entry.target.getAttribute("data-wi"), 10);
+        entry.target.classList.toggle("in", entry.isIntersecting && entry.intersectionRatio>0.5);
+        if(entry.isIntersecting && entry.intersectionRatio>0.5){
+          Array.prototype.forEach.call(segs, function(seg, i){ seg.classList.toggle("on", i<=idx); });
+        }
+      });
+    }, { root:scroller, threshold:[0, 0.5, 1] });
+    Array.prototype.forEach.call(document.querySelectorAll(".wrapped-card"), function(card){
+      wrappedObserver.observe(card);
+    });
   }
   function closeWrapped(){
     document.getElementById("wrappedOverlay").classList.add("hidden");
+    if(wrappedObserver){ wrappedObserver.disconnect(); wrappedObserver=null; }
   }
   function initWrapped(){
     document.getElementById("optWrapped").addEventListener("click", function(){
@@ -1647,6 +1711,9 @@
       openWrapped();
     });
     document.getElementById("wrappedClose").addEventListener("click", closeWrapped);
+    document.getElementById("wrappedOverlay").addEventListener("click", function(e){
+      if(e.target.id==="wrappedOverlay") closeWrapped();
+    });
   }
 
   /* ---------- Rendering: Fixed expenses ---------- */
@@ -1877,10 +1944,24 @@
   var fiAutoOn = false;
   var inSelectedCat = "nomina";
   var fiSelectedCat = "nomina";
+  var inEditingId = null;
+  var fiEditingId = null;
   function inCatPick(id){ inSelectedCat=id; renderCatGrid("inCatGrid", inSelectedCat, inCatPick, INCOME_CATEGORIES); }
   function fiCatPick(id){ fiSelectedCat=id; renderCatGrid("fiCatGrid", fiSelectedCat, fiCatPick, INCOME_CATEGORIES); }
 
+  function setIncomeMode(mode){
+    Array.prototype.forEach.call(document.querySelectorAll("#incomeModeSeg button"), function(b){ b.classList.toggle("active", b.getAttribute("data-im")===mode); });
+    document.getElementById("incomeSingleForm").classList.toggle("hidden", mode!=="single");
+    document.getElementById("incomeFixedForm").classList.toggle("hidden", mode!=="fixed");
+  }
+
   function resetIncomeForm(){
+    inEditingId = null;
+    fiEditingId = null;
+    document.getElementById("modalIncomeTitle").textContent = "Registrar ingreso";
+    document.getElementById("incomeModeSeg").classList.remove("hidden");
+    document.getElementById("inSave").textContent = "Añadir ingreso";
+    document.getElementById("fiSave").textContent = "Guardar ingreso fijo";
     inSelectedCat = "nomina";
     fiSelectedCat = "nomina";
     document.getElementById("inName").value = "";
@@ -1893,9 +1974,45 @@
     document.getElementById("fiAutoToggle").classList.remove("on");
     renderCatGrid("inCatGrid", inSelectedCat, inCatPick, INCOME_CATEGORIES);
     renderCatGrid("fiCatGrid", fiSelectedCat, fiCatPick, INCOME_CATEGORIES);
-    Array.prototype.forEach.call(document.querySelectorAll("#incomeModeSeg button"), function(b){ b.classList.toggle("active", b.getAttribute("data-im")==="single"); });
-    document.getElementById("incomeSingleForm").classList.remove("hidden");
-    document.getElementById("incomeFixedForm").classList.add("hidden");
+    setIncomeMode("single");
+  }
+
+  function openIncomeEdit(id){
+    var i = state.incomes.find(function(x){ return x.id===id; });
+    if(!i) return;
+    inEditingId = id;
+    fiEditingId = null;
+    document.getElementById("modalIncomeTitle").textContent = "Editar ingreso";
+    document.getElementById("incomeModeSeg").classList.add("hidden");
+    document.getElementById("inSave").textContent = "Guardar cambios";
+    inSelectedCat = i.category;
+    document.getElementById("inName").value = i.name || "";
+    document.getElementById("inAmount").value = i.amount;
+    document.getElementById("inDate").value = i.date;
+    renderCatGrid("inCatGrid", inSelectedCat, inCatPick, INCOME_CATEGORIES);
+    setIncomeMode("single");
+    document.getElementById("modalIncome").classList.remove("hidden");
+    window.setTimeout(function(){ document.getElementById("inAmount").focus(); }, 150);
+  }
+
+  function openFixedIncomeEdit(id){
+    var fi = state.fixedIncomes.find(function(x){ return x.id===id; });
+    if(!fi) return;
+    fiEditingId = id;
+    inEditingId = null;
+    document.getElementById("modalIncomeTitle").textContent = "Editar ingreso fijo";
+    document.getElementById("incomeModeSeg").classList.add("hidden");
+    document.getElementById("fiSave").textContent = "Guardar cambios";
+    fiSelectedCat = fi.category;
+    document.getElementById("fiName").value = fi.name || "";
+    document.getElementById("fiAmount").value = fi.amount;
+    document.getElementById("fiDay").value = fi.day;
+    fiAutoOn = !!fi.auto;
+    document.getElementById("fiAutoToggle").classList.toggle("on", fiAutoOn);
+    renderCatGrid("fiCatGrid", fiSelectedCat, fiCatPick, INCOME_CATEGORIES);
+    setIncomeMode("fixed");
+    document.getElementById("modalIncome").classList.remove("hidden");
+    window.setTimeout(function(){ document.getElementById("fiAmount").focus(); }, 150);
   }
 
   function initIncomeForm(){
@@ -1903,22 +2020,20 @@
     renderCatGrid("inCatGrid", inSelectedCat, inCatPick, INCOME_CATEGORIES);
     renderCatGrid("fiCatGrid", fiSelectedCat, fiCatPick, INCOME_CATEGORIES);
     Array.prototype.forEach.call(document.querySelectorAll("#incomeModeSeg button"), function(btn){
-      btn.addEventListener("click", function(){
-        var mode = btn.getAttribute("data-im");
-        Array.prototype.forEach.call(document.querySelectorAll("#incomeModeSeg button"), function(b){ b.classList.toggle("active", b===btn); });
-        document.getElementById("incomeSingleForm").classList.toggle("hidden", mode!=="single");
-        document.getElementById("incomeFixedForm").classList.toggle("hidden", mode!=="fixed");
-      });
+      btn.addEventListener("click", function(){ setIncomeMode(btn.getAttribute("data-im")); });
     });
     document.getElementById("inSave").addEventListener("click", function(){
       var name = document.getElementById("inName").value.trim();
       var amount = parseFloat(document.getElementById("inAmount").value.replace(",","."));
       var date = document.getElementById("inDate").value || todayISO();
       if(!amount || amount<=0){ shake(); return; }
-      state.incomes.push({ id:uid(), name:name, amount:amount, date:date, category:inSelectedCat });
+      if(inEditingId){
+        var i = state.incomes.find(function(x){ return x.id===inEditingId; });
+        if(i){ i.name=name; i.amount=amount; i.date=date; i.category=inSelectedCat; }
+      } else {
+        state.incomes.push({ id:uid(), name:name, amount:amount, date:date, category:inSelectedCat });
+      }
       saveState();
-      document.getElementById("inName").value="";
-      document.getElementById("inAmount").value="";
       renderIncomeList(); renderDashboard();
       closeModal("modalIncome");
     });
@@ -1931,13 +2046,13 @@
       var amount = parseFloat(document.getElementById("fiAmount").value.replace(",","."));
       var day = parseInt(document.getElementById("fiDay").value, 10);
       if(!amount || amount<=0 || !day || day<1 || day>31){ shake(); return; }
-      state.fixedIncomes.push({ id:uid(), name:name, amount:amount, day:day, auto:fiAutoOn, createdAt:todayISO(), category:fiSelectedCat });
+      if(fiEditingId){
+        var fi = state.fixedIncomes.find(function(x){ return x.id===fiEditingId; });
+        if(fi){ fi.name=name; fi.amount=amount; fi.day=day; fi.auto=fiAutoOn; fi.category=fiSelectedCat; }
+      } else {
+        state.fixedIncomes.push({ id:uid(), name:name, amount:amount, day:day, auto:fiAutoOn, createdAt:todayISO(), category:fiSelectedCat });
+      }
       saveState();
-      document.getElementById("fiName").value="";
-      document.getElementById("fiAmount").value="";
-      document.getElementById("fiDay").value="";
-      fiAutoOn=false;
-      document.getElementById("fiAutoToggle").classList.remove("on");
       renderFixedIncomeList(); renderDashboard();
       closeModal("modalIncome");
     });
@@ -1960,9 +2075,13 @@
         (fi.auto
           ? '<span class="row-action'+(loggedThisMonth?' done':'')+'" style="pointer-events:none;">'+(loggedThisMonth?'Recibido':'Pendiente')+'</span>'
           : '<button class="row-action'+(loggedThisMonth?' done':'')+'" data-markfi="'+fi.id+'">'+(loggedThisMonth?'Recibido ✓':'Marcar recibido')+'</button>') +
+        '<button class="row-edit" data-editfi="'+fi.id+'">'+PENCIL_ICON+'</button>' +
         '<button class="row-del" data-delfi="'+fi.id+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m2 0l-1 13a1 1 0 01-1 1H8a1 1 0 01-1-1L6 7"/></svg></button>' +
         '</div>';
     }).join("");
+    Array.prototype.forEach.call(el.querySelectorAll("[data-editfi]"), function(btn){
+      btn.addEventListener("click", function(){ openFixedIncomeEdit(btn.getAttribute("data-editfi")); });
+    });
     Array.prototype.forEach.call(el.querySelectorAll("[data-markfi]"), function(btn){
       btn.addEventListener("click", function(){
         var id = btn.getAttribute("data-markfi");
@@ -1995,9 +2114,13 @@
       return '<div class="row">' + incomeBadge(i.category) +
         '<div class="row-main"><div class="row-title">'+(i.name||ic.name)+'</div><div class="row-sub">'+ic.name+' · '+fmtDate(i.date)+'</div></div>' +
         '<div class="row-amt pos">+'+fmt(i.amount)+'</div>' +
+        '<button class="row-edit" data-editin="'+i.id+'">'+PENCIL_ICON+'</button>' +
         '<button class="row-del" data-delin="'+i.id+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m2 0l-1 13a1 1 0 01-1 1H8a1 1 0 01-1-1L6 7"/></svg></button>' +
         '</div>';
     }).join("");
+    Array.prototype.forEach.call(el.querySelectorAll("[data-editin]"), function(btn){
+      btn.addEventListener("click", function(){ openIncomeEdit(btn.getAttribute("data-editin")); });
+    });
     Array.prototype.forEach.call(el.querySelectorAll("[data-delin]"), function(btn){
       btn.addEventListener("click", function(){
         var id = btn.getAttribute("data-delin");
