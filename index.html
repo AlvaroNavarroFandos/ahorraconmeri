@@ -236,7 +236,7 @@
 
   /* ---------- Lists ---------- */
   .row{
-    display:flex; align-items:center; gap:11px; padding:11px 0;
+    display:flex; align-items:center; gap:11px; height:80px; padding:0;
     border-bottom:1px solid var(--border);
     border-radius:10px; transition:background .12s; -webkit-user-select:none; user-select:none;
   }
@@ -248,10 +248,13 @@
     position:relative;
   }
   .badge svg{ width:17px; height:17px; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.35)); }
-  .row-main{ flex:1; min-width:0; }
-  .row-title{ font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .row-sub{ font-size:11.5px; color:var(--text-faint); margin-top:1px; }
-  .row-amt{ font-size:14px; font-weight:700; white-space:nowrap; }
+  .row-main{ flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; height:100%; }
+  .row-title{ font-size:15px; font-weight:700; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row-sub{
+    font-size:12px; line-height:1.35; color:var(--text-faint); margin-top:2px;
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
+  }
+  .row-amt{ font-size:15.5px; font-weight:800; white-space:nowrap; }
   .row-amt.pos{ color:var(--income); }
   .row-amt.neg{ color:var(--text); }
   .row-action{
