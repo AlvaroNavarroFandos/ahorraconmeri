@@ -46,10 +46,12 @@
   }
 
   *{box-sizing:border-box;}
-  html,body{height:100%; overflow:hidden;}
+  :root{ --nav-h: 64px; }
+  html,body{height:100%; overscroll-behavior-x:none;}
   body{
     margin:0;
-    position:fixed; inset:0;
+    overflow:hidden;
+    touch-action:pan-y;
     background:
       radial-gradient(1100px 500px at 12% -8%, rgba(43,219,163,0.08), transparent 60%),
       radial-gradient(900px 550px at 105% 10%, rgba(141,123,242,0.08), transparent 55%),
@@ -68,10 +70,13 @@
   #app{
     max-width:480px;
     margin:0 auto;
-    position:absolute; top:0; left:0; right:0; bottom:0;
+    height:100dvh;
     overflow-y:auto;
+    overflow-x:hidden;
     -webkit-overflow-scrolling:touch;
-    padding: calc(18px + env(safe-area-inset-top)) 16px calc(90px + env(safe-area-inset-bottom));
+    touch-action:pan-y;
+    position:relative;
+    padding: calc(18px + env(safe-area-inset-top, 0px)) 16px calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 40px);
   }
 
   /* ---------- Top bar ---------- */
@@ -385,13 +390,19 @@
 
   /* ---------- Bottom nav ---------- */
   .tabbar{
-    position:fixed; left:0; right:0; bottom:0; margin:0 auto;
-    width:100%; max-width:452px;
+    position:fixed; left:max(10px, calc(50vw - 226px)); right:max(10px, calc(50vw - 226px));
+    bottom: calc(-6px + env(safe-area-inset-bottom, 0px));
+    height:var(--nav-h);
     background:rgba(2,2,4,0.96); backdrop-filter: blur(16px);
-    border:1px solid var(--border-strong); border-bottom:none; border-radius:24px 24px 0 0;
-    display:flex; padding:8px 8px calc(8px + env(safe-area-inset-bottom));
-    box-shadow:0 1px 0 rgba(255,255,255,0.05) inset, 0 16px 40px -14px rgba(0,0,0,0.65);
-    z-index:40;
+    border:1px solid var(--border-strong); border-radius:20px;
+    display:flex; align-items:stretch; padding:8px;
+    box-shadow:0 -4px 14px rgba(0,0,0,0.15), 0 20px 40px rgba(0,0,0,0.35), 0 6px 12px rgba(0,0,0,0.2);
+    z-index:40; overflow:hidden; isolation:isolate;
+  }
+  #navFloor{
+    position:fixed; bottom:0; left:max(10px, calc(50vw - 226px)); right:max(10px, calc(50vw - 226px));
+    height:calc(env(safe-area-inset-bottom, 0px) + 4px);
+    z-index:39; pointer-events:auto; background:transparent;
   }
   .tabbar button{
     flex:1; background:none; border:none; display:flex; flex-direction:column; align-items:center; gap:4px;
@@ -412,7 +423,7 @@
   .tabbar button.active span{ font-weight:800; }
 
   .fab{
-    position:fixed; bottom:calc(80px + env(safe-area-inset-bottom)); right:max(16px, calc(50vw - 224px));
+    position:fixed; bottom:calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 10px); right:max(16px, calc(50vw - 224px));
     width:52px; height:52px; border-radius:50%;
     background: linear-gradient(135deg, var(--accent), var(--violet));
     border:none; display:flex; align-items:center; justify-content:center;
@@ -692,6 +703,7 @@
     <span>Movimientos</span>
   </button>
 </div>
+<div id="navFloor"></div>
 
 <button class="fab" id="fabAdd" title="Añadir">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
