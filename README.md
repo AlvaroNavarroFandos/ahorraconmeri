@@ -1,2 +1,2 @@
-# ahorraconMeri
+# ahorraconmeri
 App control de gastos
