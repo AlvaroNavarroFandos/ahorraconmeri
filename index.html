@@ -236,25 +236,24 @@
 
   /* ---------- Lists ---------- */
   .row{
-    display:flex; align-items:center; gap:11px; height:80px; padding:0;
+    display:flex; flex-direction:column; gap:9px; padding:14px 0;
     border-bottom:1px solid var(--border);
     border-radius:10px; transition:background .12s; -webkit-user-select:none; user-select:none;
   }
   .row:last-child{ border-bottom:none; }
   .row.row-pressing{ background:var(--surface-2); }
+  .row-top{ display:flex; align-items:flex-start; gap:11px; }
   .badge{
     width:36px; height:36px; border-radius:11px; flex:0 0 auto;
     display:flex; align-items:center; justify-content:center;
     position:relative;
   }
   .badge svg{ width:17px; height:17px; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.35)); }
-  .row-main{ flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; height:100%; }
-  .row-title{ font-size:15px; font-weight:700; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .row-sub{
-    font-size:12px; line-height:1.35; color:var(--text-faint); margin-top:2px;
-    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
-  }
-  .row-amt{ font-size:15.5px; font-weight:800; white-space:nowrap; }
+  .row-main{ flex:1; min-width:0; padding-top:2px; }
+  .row-title{ font-size:15px; font-weight:700; line-height:1.3; white-space:normal; overflow-wrap:anywhere; }
+  .row-sub{ font-size:12px; line-height:1.4; color:var(--text-faint); margin-top:2px; white-space:normal; overflow-wrap:anywhere; }
+  .row-bottom{ display:flex; align-items:center; justify-content:flex-end; gap:10px; padding-left:47px; }
+  .row-amt{ font-size:15.5px; font-weight:800; white-space:nowrap; margin-right:auto; }
   .row-amt.pos{ color:var(--income); }
   .row-amt.neg{ color:var(--text); }
   .row-action{
@@ -1786,14 +1785,15 @@
       var loggedThisMonth = state.fixedLogs.some(function(l){ return l.fixedId===fx.id && l.month===cm; });
       var c = cat(fx.category);
       return '<div class="row" data-fx="'+fx.id+'">' +
-        badge(fx.category) +
+        '<div class="row-top">' + badge(fx.category) +
         '<div class="row-main"><div class="row-title">'+fx.name+'</div>' +
         '<div class="row-sub">'+c.name+' · día '+fx.day+(fx.auto?' · automático':'')+'</div></div>' +
-        '<div class="row-amt neg">'+fmt(fx.amount)+'</div>' +
+        '</div>' +
+        '<div class="row-bottom"><div class="row-amt neg">'+fmt(fx.amount)+'</div>' +
         (fx.auto
           ? '<span class="row-action'+(loggedThisMonth?' done':'')+'" style="pointer-events:none;">'+(loggedThisMonth?'Pagado':'Pendiente')+'</span>'
           : '<button class="row-action'+(loggedThisMonth?' done':'')+'" data-mark="'+fx.id+'">'+(loggedThisMonth?'Pagado ✓':'Marcar pagado')+'</button>') +
-        '</div>';
+        '</div></div>';
     }).join("");
 
     Array.prototype.forEach.call(el.querySelectorAll("[data-mark]"), function(btn){
@@ -1950,10 +1950,12 @@
     if(list.length===0){ el.innerHTML = '<div class="empty-note">No hay gastos variables aquí todavía.</div>'; return; }
     el.innerHTML = list.map(function(v){
       var c = cat(v.category);
-      return '<div class="row" data-vx="'+v.id+'">' + badge(v.category) +
+      return '<div class="row" data-vx="'+v.id+'">' +
+        '<div class="row-top">' + badge(v.category) +
         '<div class="row-main"><div class="row-title">'+(v.note||c.name)+'</div>' +
         '<div class="row-sub">'+c.name+' · '+fmtDate(v.date)+'</div></div>' +
-        '<div class="row-amt">'+fmt(v.amount)+'</div>' +
+        '</div>' +
+        '<div class="row-bottom"><div class="row-amt">'+fmt(v.amount)+'</div></div>' +
         '</div>';
     }).join("");
     Array.prototype.forEach.call(el.querySelectorAll(".row[data-vx]"), function(row){
@@ -2101,14 +2103,16 @@
     el.innerHTML = state.fixedIncomes.map(function(fi){
       var loggedThisMonth = state.incomeLogs.some(function(l){ return l.fixedIncomeId===fi.id && l.month===cm; });
       var fic = incomeCat(fi.category);
-      return '<div class="row" data-fi="'+fi.id+'">' + incomeBadge(fi.category) +
+      return '<div class="row" data-fi="'+fi.id+'">' +
+        '<div class="row-top">' + incomeBadge(fi.category) +
         '<div class="row-main"><div class="row-title">'+fi.name+'</div>' +
         '<div class="row-sub">'+fic.name+' · día '+fi.day+(fi.auto?' · automático':'')+'</div></div>' +
-        '<div class="row-amt pos">+'+fmt(fi.amount)+'</div>' +
+        '</div>' +
+        '<div class="row-bottom"><div class="row-amt pos">+'+fmt(fi.amount)+'</div>' +
         (fi.auto
           ? '<span class="row-action'+(loggedThisMonth?' done':'')+'" style="pointer-events:none;">'+(loggedThisMonth?'Recibido':'Pendiente')+'</span>'
           : '<button class="row-action'+(loggedThisMonth?' done':'')+'" data-markfi="'+fi.id+'">'+(loggedThisMonth?'Recibido ✓':'Marcar recibido')+'</button>') +
-        '</div>';
+        '</div></div>';
     }).join("");
     Array.prototype.forEach.call(el.querySelectorAll("[data-markfi]"), function(btn){
       btn.addEventListener("click", function(){
@@ -2140,9 +2144,11 @@
     if(list.length===0){ el.innerHTML = '<div class="empty-note">No hay ingresos registrados todavía.</div>'; return; }
     el.innerHTML = list.map(function(i){
       var ic = incomeCat(i.category);
-      return '<div class="row" data-in="'+i.id+'">' + incomeBadge(i.category) +
+      return '<div class="row" data-in="'+i.id+'">' +
+        '<div class="row-top">' + incomeBadge(i.category) +
         '<div class="row-main"><div class="row-title">'+(i.name||ic.name)+'</div><div class="row-sub">'+ic.name+' · '+fmtDate(i.date)+'</div></div>' +
-        '<div class="row-amt pos">+'+fmt(i.amount)+'</div>' +
+        '</div>' +
+        '<div class="row-bottom"><div class="row-amt pos">+'+fmt(i.amount)+'</div></div>' +
         '</div>';
     }).join("");
     Array.prototype.forEach.call(el.querySelectorAll(".row[data-in]"), function(row){
@@ -2209,9 +2215,9 @@
     el.innerHTML = items.map(function(it){
       var icon = it.isIncome ? incomeBadge(it.cat) : badge(it.cat);
       var tag = it.kind==="fixed" ? " · fijo" : (it.kind==="variable" ? " · variable" : "");
-      return '<div class="row">'+icon+
+      return '<div class="row"><div class="row-top">'+icon+
         '<div class="row-main"><div class="row-title">'+it.title+'</div><div class="row-sub">'+fmtDate(it.date)+tag+'</div></div>' +
-        '<div class="row-amt '+(it.amount>0?'pos':'neg')+'">'+(it.amount>0?'+':'')+fmt(it.amount)+'</div></div>';
+        '</div><div class="row-bottom"><div class="row-amt '+(it.amount>0?'pos':'neg')+'">'+(it.amount>0?'+':'')+fmt(it.amount)+'</div></div></div>';
     }).join("");
   }
 
