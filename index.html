@@ -237,6 +237,8 @@
   .seg button.active{ background:var(--bg-soft); color:var(--text); }
   .seg-lg{ width:100%; border-radius:13px; padding:3px; margin-bottom:16px; }
   .seg-lg button{ flex:1; padding:10px 9px; border-radius:10px; font-size:13.5px; }
+  #incomeModeSeg{ border-radius:11px; padding:3px; }
+  #incomeModeSeg button{ padding:9px 16px; border-radius:9px; font-size:13px; }
 
   /* donut */
   .donut-wrap{ display:flex; align-items:center; gap:18px; }
@@ -604,8 +606,7 @@
 
   <div id="exampleBanner" class="example-banner hidden">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16" r="0.6" fill="currentColor"/></svg>
-    <span>Estos son datos de ejemplo para que veas cómo funciona.</span>
-    <button id="btnClearExample">Empezar de cero</button>
+    <span>Estos son datos de ejemplo. Puedes borrarlos desde Opciones (⋮) cuando quieras.</span>
   </div>
 
   <!-- ===== DASHBOARD ===== -->
@@ -638,6 +639,11 @@
         <div class="hero-foot-item"><div class="l">Ahorrado este mes</div><div class="v" id="savedMonth">0 €</div></div>
         <div class="hero-foot-item"><div class="l">Ahorrado este año</div><div class="v" id="savedYear">0 €</div></div>
       </div>
+    </div>
+
+    <div class="card hidden" id="pendingCard">
+      <div class="card-title" style="margin-bottom:12px;">Pendientes de hoy</div>
+      <div id="pendingList"></div>
     </div>
 
     <div class="money-split">
@@ -690,6 +696,14 @@
     <div class="seg seg-lg" id="financeSeg">
       <button data-fs="expenses" class="active">Gastos</button>
       <button data-fs="income">Ingresos</button>
+    </div>
+
+    <div class="search-box" style="margin:14px 0 4px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="financeSearch" type="text" placeholder="Buscar por nombre o categoría…">
+      <button class="clear hidden" id="financeSearchClear">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
     </div>
 
     <div id="financeExpensesPane">
@@ -813,6 +827,36 @@
       <div class="badge" style="background:var(--income-soft);"><svg viewBox="0 0 24 24" fill="none" stroke="var(--income)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg></div>
       <span>Ingreso</span>
     </div>
+  </div>
+</div>
+
+<!-- ===== SHEET: Selector rápido de gasto fijo ===== -->
+<div class="sheet-backdrop hidden" id="fixedExpensePicker">
+  <div class="sheet sheet--form" style="position:relative;">
+    <button class="sheet-close" data-modal-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Gasto fijo</div>
+    <div class="sheet-opt" id="fxPickerNew">
+      <div class="badge" style="background:var(--accent-soft);"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+      <span>Añadir nuevo gasto fijo</span>
+    </div>
+    <div style="height:1px;background:var(--border);margin:8px 0 12px;"></div>
+    <div id="fxPickerList"></div>
+  </div>
+</div>
+
+<!-- ===== SHEET: Selector rápido de ingreso fijo ===== -->
+<div class="sheet-backdrop hidden" id="fixedIncomePicker">
+  <div class="sheet sheet--form" style="position:relative;">
+    <button class="sheet-close" data-modal-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Ingreso fijo</div>
+    <div class="sheet-opt" id="fiPickerNew">
+      <div class="badge" style="background:var(--accent-soft);"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+      <span>Añadir nuevo ingreso fijo</span>
+    </div>
+    <div style="height:1px;background:var(--border);margin:8px 0 12px;"></div>
+    <div id="fiPickerList"></div>
   </div>
 </div>
 
@@ -1305,6 +1349,68 @@
     renderDonut(expTx);
     renderTrend();
     updateBudgetIndicators();
+    renderPending();
+  }
+
+  /* ---------- Pendientes de hoy (gastos/ingresos fijos manuales sin marcar) ---------- */
+  function pendingFixedItems(){
+    var today = new Date();
+    var day = today.getDate();
+    var cm = currentMonthKey();
+    var out = [];
+    state.fixedExpenses.forEach(function(fx){
+      if(fx.auto) return;
+      if(fx.day > day) return;
+      var logged = state.fixedLogs.some(function(l){ return l.fixedId===fx.id && l.month===cm; });
+      if(logged) return;
+      out.push({ kind:"expense", id:fx.id, name:fx.name, amount:fx.amount, day:fx.day, category:fx.category });
+    });
+    state.fixedIncomes.forEach(function(fi){
+      if(fi.auto) return;
+      if(fi.day > day) return;
+      var logged = state.incomeLogs.some(function(l){ return l.fixedIncomeId===fi.id && l.month===cm; });
+      if(logged) return;
+      out.push({ kind:"income", id:fi.id, name:fi.name, amount:fi.amount, day:fi.day, category:fi.category });
+    });
+    out.sort(function(a,b){ return a.day-b.day; });
+    return out;
+  }
+
+  function renderPending(){
+    var card = document.getElementById("pendingCard");
+    var list = pendingFixedItems();
+    if(list.length===0){ card.classList.add("hidden"); return; }
+    card.classList.remove("hidden");
+    document.getElementById("pendingList").innerHTML = list.map(function(p){
+      var b = p.kind==="expense" ? badge(p.category) : incomeBadge(p.category);
+      return '<div class="row row-flat">' + b +
+        '<div class="row-main"><div class="row-title">'+p.name+'</div><div class="row-sub">día '+p.day+'</div></div>' +
+        '<div class="row-amt '+(p.kind==="income"?"pos":"neg")+'">'+(p.kind==="income"?"+":"")+fmt(p.amount)+'</div>' +
+        '<button class="row-action" data-pend="'+p.kind+':'+p.id+'">'+(p.kind==="income"?"Marcar recibido":"Marcar pagado")+'</button>' +
+        '</div>';
+    }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-pend]"), function(btn){
+      btn.addEventListener("click", function(){
+        var parts = btn.getAttribute("data-pend").split(":");
+        var kind = parts[0], id = parts[1];
+        var cm2 = currentMonthKey();
+        if(kind==="expense"){
+          var fx = state.fixedExpenses.find(function(f){ return f.id===id; });
+          if(!fx) return;
+          var already = state.fixedLogs.some(function(l){ return l.fixedId===id && l.month===cm2; });
+          if(already) return;
+          state.fixedLogs.push({ id:uid(), fixedId:id, amount:fx.amount, date:todayISO(), month:cm2 });
+        } else {
+          var fi = state.fixedIncomes.find(function(f){ return f.id===id; });
+          if(!fi) return;
+          var already2 = state.incomeLogs.some(function(l){ return l.fixedIncomeId===id && l.month===cm2; });
+          if(already2) return;
+          state.incomeLogs.push({ id:uid(), fixedIncomeId:id, amount:fi.amount, date:todayISO(), month:cm2 });
+        }
+        saveState();
+        renderFixedList(); renderFixedIncomeList(); renderFxPickerList(); renderFiPickerList(); renderDashboard();
+      });
+    });
   }
 
   function donutFontSize(str){
@@ -1805,8 +1911,13 @@
       el.innerHTML = '<div class="empty-note">Todavía no has añadido ningún gasto fijo.</div>';
       return;
     }
+    var items = state.fixedExpenses.filter(function(fx){ return matchesFinanceSearch(fx.name, cat(fx.category).name); });
+    if(items.length===0){
+      el.innerHTML = '<div class="empty-note">Ningún gasto fijo coincide con la búsqueda.</div>';
+      return;
+    }
     var cm = currentMonthKey();
-    el.innerHTML = state.fixedExpenses.map(function(fx){
+    el.innerHTML = items.map(function(fx){
       var loggedThisMonth = state.fixedLogs.some(function(l){ return l.fixedId===fx.id && l.month===cm; });
       var c = cat(fx.category);
       return '<div class="row" data-fx="'+fx.id+'">' +
@@ -1830,7 +1941,7 @@
         var fx = state.fixedExpenses.find(function(f){ return f.id===id; });
         state.fixedLogs.push({ id:uid(), fixedId:id, amount:fx.amount, date:todayISO(), month:cm2 });
         saveState();
-        renderFixedList(); renderDashboard();
+        renderFixedList(); renderFxPickerList(); renderDashboard();
       });
     });
     Array.prototype.forEach.call(el.querySelectorAll(".row[data-fx]"), function(row){
@@ -1843,6 +1954,59 @@
         if(confirm('¿Eliminar "'+(fx?fx.name:"este gasto fijo")+'"?')) deleteFixedExpense(id);
       });
     });
+  }
+
+  function renderFxPickerList(){
+    var el = document.getElementById("fxPickerList");
+    if(!el) return;
+    if(state.fixedExpenses.length===0){
+      el.innerHTML = '<div class="empty-note">Todavía no tienes gastos fijos.</div>';
+      return;
+    }
+    var cm = currentMonthKey();
+    var items = state.fixedExpenses.slice().sort(function(a,b){ return a.day-b.day; });
+    el.innerHTML = items.map(function(fx){
+      var loggedThisMonth = state.fixedLogs.some(function(l){ return l.fixedId===fx.id && l.month===cm; });
+      var c = cat(fx.category);
+      return '<div class="row row-flat" data-fx="'+fx.id+'">' + badge(fx.category) +
+        '<div class="row-main"><div class="row-title">'+fx.name+'</div><div class="row-sub">'+c.name+' · día '+fx.day+'</div></div>' +
+        '<div class="row-amt neg">'+fmt(fx.amount)+'</div>' +
+        (fx.auto
+          ? '<span class="row-action'+(loggedThisMonth?' done':'')+'" style="pointer-events:none;">'+(loggedThisMonth?'Pagado':'Pendiente')+'</span>'
+          : '<button class="row-action'+(loggedThisMonth?' done':'')+'" data-mark="'+fx.id+'">'+(loggedThisMonth?'Pagado ✓':'Marcar pagado')+'</button>') +
+        '</div>';
+    }).join("");
+    Array.prototype.forEach.call(el.querySelectorAll("[data-mark]"), function(btn){
+      btn.addEventListener("click", function(){
+        var id = btn.getAttribute("data-mark");
+        var cm2 = currentMonthKey();
+        var already = state.fixedLogs.some(function(l){ return l.fixedId===id && l.month===cm2; });
+        if(already) return;
+        var fx = state.fixedExpenses.find(function(f){ return f.id===id; });
+        state.fixedLogs.push({ id:uid(), fixedId:id, amount:fx.amount, date:todayISO(), month:cm2 });
+        saveState();
+        renderFixedList(); renderFxPickerList(); renderDashboard();
+      });
+    });
+    Array.prototype.forEach.call(el.querySelectorAll(".row[data-fx]"), function(row){
+      var id = row.getAttribute("data-fx");
+      wireRowLongPress(row, function(){
+        var fx = state.fixedExpenses.find(function(f){ return f.id===id; });
+        return fx ? fx.name : "Gasto fijo";
+      }, function(){
+        document.getElementById("fixedExpensePicker").classList.add("hidden");
+        openFixedEdit(id);
+      }, function(){
+        var fx = state.fixedExpenses.find(function(f){ return f.id===id; });
+        if(confirm('¿Eliminar "'+(fx?fx.name:"este gasto fijo")+'"?')) deleteFixedExpense(id);
+      });
+    });
+  }
+
+  function openFixedExpensePicker(){
+    if(state.fixedExpenses.length===0){ openModal("fixed"); return; }
+    renderFxPickerList();
+    document.getElementById("fixedExpensePicker").classList.remove("hidden");
   }
 
   var fxEditingId = null;
@@ -1898,7 +2062,7 @@
         state.fixedExpenses.push({ id:uid(), name:name, amount:amount, category:fxSelectedCat, day:day, auto:fxAutoOn, createdAt:todayISO() });
       }
       saveState();
-      renderFixedList(); renderDashboard();
+      renderFixedList(); renderFxPickerList(); renderDashboard();
       closeModal("modalFixed");
     });
   }
@@ -1972,7 +2136,8 @@
     var el = document.getElementById("variableList");
     var list = state.variableExpenses.slice().sort(function(a,b){ return a.date<b.date?1:-1; });
     if(vxFilter!=="all") list = list.filter(function(v){ return v.category===vxFilter; });
-    if(list.length===0){ el.innerHTML = '<div class="empty-note">No hay gastos variables aquí todavía.</div>'; return; }
+    list = list.filter(function(v){ return matchesFinanceSearch(v.note, cat(v.category).name); });
+    if(list.length===0){ el.innerHTML = '<div class="empty-note">'+(financeSearch.trim()?'Ningún gasto coincide con la búsqueda.':'No hay gastos variables aquí todavía.')+'</div>'; return; }
     el.innerHTML = list.map(function(v){
       var c = cat(v.category);
       return '<div class="row" data-vx="'+v.id+'">' +
@@ -2080,7 +2245,15 @@
     renderCatGrid("inCatGrid", inSelectedCat, inCatPick, INCOME_CATEGORIES);
     renderCatGrid("fiCatGrid", fiSelectedCat, fiCatPick, INCOME_CATEGORIES);
     Array.prototype.forEach.call(document.querySelectorAll("#incomeModeSeg button"), function(btn){
-      btn.addEventListener("click", function(){ setIncomeMode(btn.getAttribute("data-im")); });
+      btn.addEventListener("click", function(){
+        var mode = btn.getAttribute("data-im");
+        if(mode==="fixed" && state.fixedIncomes.length>0){
+          closeModal("modalIncome");
+          openFixedIncomePicker();
+          return;
+        }
+        setIncomeMode(mode);
+      });
     });
     document.getElementById("inSave").addEventListener("click", function(){
       var name = document.getElementById("inName").value.trim();
@@ -2113,7 +2286,7 @@
         state.fixedIncomes.push({ id:uid(), name:name, amount:amount, day:day, auto:fiAutoOn, createdAt:todayISO(), category:fiSelectedCat });
       }
       saveState();
-      renderFixedIncomeList(); renderDashboard();
+      renderFixedIncomeList(); renderFiPickerList(); renderDashboard();
       closeModal("modalIncome");
     });
   }
@@ -2124,8 +2297,13 @@
       el.innerHTML = '<div class="empty-note">Todavía no has añadido ningún ingreso fijo.</div>';
       return;
     }
+    var items = state.fixedIncomes.filter(function(fi){ return matchesFinanceSearch(fi.name, incomeCat(fi.category).name); });
+    if(items.length===0){
+      el.innerHTML = '<div class="empty-note">Ningún ingreso fijo coincide con la búsqueda.</div>';
+      return;
+    }
     var cm = currentMonthKey();
-    el.innerHTML = state.fixedIncomes.map(function(fi){
+    el.innerHTML = items.map(function(fi){
       var loggedThisMonth = state.incomeLogs.some(function(l){ return l.fixedIncomeId===fi.id && l.month===cm; });
       var fic = incomeCat(fi.category);
       return '<div class="row" data-fi="'+fi.id+'">' +
@@ -2148,7 +2326,7 @@
         var fi = state.fixedIncomes.find(function(f){ return f.id===id; });
         state.incomeLogs.push({ id:uid(), fixedIncomeId:id, amount:fi.amount, date:todayISO(), month:cm2 });
         saveState();
-        renderFixedIncomeList(); renderDashboard();
+        renderFixedIncomeList(); renderFiPickerList(); renderDashboard();
       });
     });
     Array.prototype.forEach.call(el.querySelectorAll(".row[data-fi]"), function(row){
@@ -2163,10 +2341,71 @@
     });
   }
 
+  function renderFiPickerList(){
+    var el = document.getElementById("fiPickerList");
+    if(!el) return;
+    if(state.fixedIncomes.length===0){
+      el.innerHTML = '<div class="empty-note">Todavía no tienes ingresos fijos.</div>';
+      return;
+    }
+    var cm = currentMonthKey();
+    var items = state.fixedIncomes.slice().sort(function(a,b){ return a.day-b.day; });
+    el.innerHTML = items.map(function(fi){
+      var loggedThisMonth = state.incomeLogs.some(function(l){ return l.fixedIncomeId===fi.id && l.month===cm; });
+      var fic = incomeCat(fi.category);
+      return '<div class="row row-flat" data-fi="'+fi.id+'">' + incomeBadge(fi.category) +
+        '<div class="row-main"><div class="row-title">'+fi.name+'</div><div class="row-sub">'+fic.name+' · día '+fi.day+'</div></div>' +
+        '<div class="row-amt pos">+'+fmt(fi.amount)+'</div>' +
+        (fi.auto
+          ? '<span class="row-action'+(loggedThisMonth?' done':'')+'" style="pointer-events:none;">'+(loggedThisMonth?'Recibido':'Pendiente')+'</span>'
+          : '<button class="row-action'+(loggedThisMonth?' done':'')+'" data-markfi="'+fi.id+'">'+(loggedThisMonth?'Recibido ✓':'Marcar recibido')+'</button>') +
+        '</div>';
+    }).join("");
+    Array.prototype.forEach.call(el.querySelectorAll("[data-markfi]"), function(btn){
+      btn.addEventListener("click", function(){
+        var id = btn.getAttribute("data-markfi");
+        var cm2 = currentMonthKey();
+        var already = state.incomeLogs.some(function(l){ return l.fixedIncomeId===id && l.month===cm2; });
+        if(already) return;
+        var fi = state.fixedIncomes.find(function(f){ return f.id===id; });
+        state.incomeLogs.push({ id:uid(), fixedIncomeId:id, amount:fi.amount, date:todayISO(), month:cm2 });
+        saveState();
+        renderFixedIncomeList(); renderFiPickerList(); renderDashboard();
+      });
+    });
+    Array.prototype.forEach.call(el.querySelectorAll(".row[data-fi]"), function(row){
+      var id = row.getAttribute("data-fi");
+      wireRowLongPress(row, function(){
+        var fi = state.fixedIncomes.find(function(f){ return f.id===id; });
+        return fi ? fi.name : "Ingreso fijo";
+      }, function(){
+        document.getElementById("fixedIncomePicker").classList.add("hidden");
+        openFixedIncomeEdit(id);
+      }, function(){
+        var fi = state.fixedIncomes.find(function(f){ return f.id===id; });
+        if(confirm('¿Eliminar "'+(fi?fi.name:"este ingreso fijo")+'"?')) deleteFixedIncome(id);
+      });
+    });
+  }
+
+  function openFixedIncomePicker(){
+    if(state.fixedIncomes.length===0){ openNewFixedIncomeForm(); return; }
+    renderFiPickerList();
+    document.getElementById("fixedIncomePicker").classList.remove("hidden");
+  }
+
+  function openNewFixedIncomeForm(){
+    resetIncomeForm();
+    setIncomeMode("fixed");
+    document.getElementById("modalIncome").classList.remove("hidden");
+    window.setTimeout(function(){ document.getElementById("fiAmount").focus(); }, 150);
+  }
+
   function renderIncomeList(){
     var el = document.getElementById("incomeList");
     var list = state.incomes.slice().sort(function(a,b){ return a.date<b.date?1:-1; });
-    if(list.length===0){ el.innerHTML = '<div class="empty-note">No hay ingresos registrados todavía.</div>'; return; }
+    list = list.filter(function(i){ return matchesFinanceSearch(i.name||incomeCat(i.category).name, incomeCat(i.category).name); });
+    if(list.length===0){ el.innerHTML = '<div class="empty-note">'+(financeSearch.trim()?'Ningún ingreso coincide con la búsqueda.':'No hay ingresos registrados todavía.')+'</div>'; return; }
     el.innerHTML = list.map(function(i){
       var ic = incomeCat(i.category);
       return '<div class="row" data-in="'+i.id+'">' +
@@ -2295,7 +2534,7 @@
   function deleteFixedExpense(id){
     state.fixedExpenses = state.fixedExpenses.filter(function(f){ return f.id!==id; });
     state.fixedLogs = state.fixedLogs.filter(function(l){ return l.fixedId!==id; });
-    saveState(); renderFixedList(); renderDashboard();
+    saveState(); renderFixedList(); renderFxPickerList(); renderDashboard();
   }
   function deleteVariableExpense(id){
     state.variableExpenses = state.variableExpenses.filter(function(v){ return v.id!==id; });
@@ -2304,7 +2543,7 @@
   function deleteFixedIncome(id){
     state.fixedIncomes = state.fixedIncomes.filter(function(f){ return f.id!==id; });
     state.incomeLogs = state.incomeLogs.filter(function(l){ return l.fixedIncomeId!==id; });
-    saveState(); renderFixedIncomeList(); renderDashboard();
+    saveState(); renderFixedIncomeList(); renderFiPickerList(); renderDashboard();
   }
   function deleteIncome(id){
     state.incomes = state.incomes.filter(function(i){ return i.id!==id; });
@@ -2329,6 +2568,7 @@
   }
 
   var financeSubView = "expenses";
+  var financeSearch = "";
   function renderFinancePane(){
     document.getElementById("financeExpensesPane").classList.toggle("hidden", financeSubView!=="expenses");
     document.getElementById("financeIncomePane").classList.toggle("hidden", financeSubView!=="income");
@@ -2349,6 +2589,26 @@
         renderFinancePane();
       });
     });
+  }
+  function initFinanceSearch(){
+    var input = document.getElementById("financeSearch");
+    var clearBtn = document.getElementById("financeSearchClear");
+    input.addEventListener("input", function(){
+      financeSearch = input.value;
+      clearBtn.classList.toggle("hidden", financeSearch.length===0);
+      renderFinancePane();
+    });
+    clearBtn.addEventListener("click", function(){
+      financeSearch = "";
+      input.value = "";
+      clearBtn.classList.add("hidden");
+      renderFinancePane();
+    });
+  }
+  function matchesFinanceSearch(name, categoryName){
+    var q = financeSearch.trim().toLowerCase();
+    if(!q) return true;
+    return (name||"").toLowerCase().indexOf(q)>-1 || (categoryName||"").toLowerCase().indexOf(q)>-1;
   }
 
   function setView(name){
@@ -2422,12 +2682,6 @@
   function initExampleBanner(){
     var banner = document.getElementById("exampleBanner");
     banner.classList.toggle("hidden", !state.isExample);
-    document.getElementById("btnClearExample").addEventListener("click", function(){
-      state = defaultState();
-      saveState();
-      banner.classList.add("hidden");
-      renderDashboard(); renderFixedList(); renderVariableChips(); renderVariableList(); renderFixedIncomeList(); renderIncomeList(); renderHistChips(); renderHistoryList(); renderGoals(); renderBudgets();
-    });
   }
 
   function renderAll(){
@@ -2540,11 +2794,19 @@
     document.getElementById(id).classList.add("hidden");
   }
   function initModals(){
-    ["modalFixed","modalVariable","modalIncome","modalGoal","modalBudget"].forEach(function(id){
+    ["modalFixed","modalVariable","modalIncome","modalGoal","modalBudget","fixedExpensePicker","fixedIncomePicker"].forEach(function(id){
       var modal = document.getElementById(id);
       modal.addEventListener("click", function(e){ if(e.target===modal) closeModal(id); });
       var closeBtn = modal.querySelector("[data-modal-close]");
       if(closeBtn) closeBtn.addEventListener("click", function(){ closeModal(id); });
+    });
+    document.getElementById("fxPickerNew").addEventListener("click", function(){
+      closeModal("fixedExpensePicker");
+      openModal("fixed");
+    });
+    document.getElementById("fiPickerNew").addEventListener("click", function(){
+      closeModal("fixedIncomePicker");
+      openNewFixedIncomeForm();
     });
   }
 
@@ -2560,6 +2822,7 @@
       opt.addEventListener("click", function(){
         var target = opt.getAttribute("data-go");
         backdrop.classList.add("hidden");
+        if(target==="fixed"){ openFixedExpensePicker(); return; }
         openModal(target);
       });
     });
@@ -2577,6 +2840,7 @@
     initIncomeForm();
     initExpensesSeg();
     initFinanceSeg();
+    initFinanceSearch();
     initRowActions();
     initGoals();
     initBudgets();
