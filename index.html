@@ -186,16 +186,32 @@
   .hero-foot-item .l{ font-size:10.5px; color:var(--text-faint); text-transform:uppercase; letter-spacing:0.5px; font-weight:700; }
   .hero-foot-item .v{ font-size:15px; font-weight:700; margin-top:3px; }
 
-  /* ---------- Stat tiles ---------- */
-  .tiles{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
-  .tile{
+  /* ---------- Money split card (Ingresos / Gasto total + desglose Fijos-Variables) ---------- */
+  .money-split{
     background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);
-    padding:14px 14px 13px;
+    padding:18px 18px 16px; margin-bottom:14px;
   }
-  .tile .l{ display:flex; align-items:center; gap:7px; font-size:11.5px; color:var(--text-dim); font-weight:600; }
-  .tile .dot{ width:7px;height:7px;border-radius:50%; flex:0 0 auto; }
-  .tile .v{ font-size:19px; font-weight:700; margin-top:8px; letter-spacing:-0.2px; }
-  .tile .v small{ font-size:11px; color:var(--text-faint); font-weight:600; }
+  .split-top{ display:flex; align-items:stretch; }
+  .split-stat{ flex:1; min-width:0; }
+  .split-stat.right{ text-align:right; }
+  .split-label{ display:flex; align-items:center; gap:7px; font-size:11.5px; color:var(--text-dim); font-weight:600; }
+  .split-stat.right .split-label{ justify-content:flex-end; }
+  .split-label .dot{ width:7px; height:7px; border-radius:50%; flex:0 0 auto; }
+  .split-value{ font-size:23px; font-weight:800; margin-top:7px; letter-spacing:-0.3px; }
+  .split-value.pos{ color:var(--income); }
+  .split-value.neg{ color:var(--violet); }
+  .split-bar{
+    display:flex; width:100%; height:9px; border-radius:20px; overflow:hidden;
+    background:var(--surface-2); margin:18px 0 12px;
+  }
+  .split-bar-seg{ height:100%; transition:width .4s ease; }
+  .split-bar-seg.fixed{ background:var(--danger); }
+  .split-bar-seg.variable{ background:#FFD60A; }
+  .split-legend{ display:flex; justify-content:space-between; gap:12px; }
+  .split-legend-item{ display:flex; align-items:center; gap:7px; font-size:12px; color:var(--text-dim); font-weight:600; }
+  .split-legend-item b{ color:var(--text); font-weight:700; }
+  .split-legend-item .pct{ color:var(--text-faint); font-weight:600; }
+  .split-legend-item .dot{ width:7px; height:7px; border-radius:50%; flex:0 0 auto; }
 
   /* ---------- Section card ---------- */
   .card{
@@ -228,8 +244,12 @@
   .empty-note{ font-size:12px; color:var(--text-faint); text-align:center; padding:18px 0; }
 
   /* trend */
-  .trend-chart{ display:flex; align-items:flex-end; gap:8px; height:84px; padding-top:6px; }
+  .trend-chart{ display:flex; align-items:flex-end; gap:8px; height:108px; padding-top:6px; }
   .trend-col{ flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; height:100%; justify-content:flex-end; }
+  .trend-bar-wrap{ flex:1; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:5px; }
+  .trend-pct{ font-size:9.5px; font-weight:700; white-space:nowrap; }
+  .trend-pct.up{ color:var(--accent); }
+  .trend-pct.down{ color:var(--danger); }
   .trend-bar{ width:100%; max-width:26px; border-radius:6px 6px 3px 3px; background:var(--accent); min-height:3px; }
   .trend-bar.neg{ background:var(--danger); }
   .trend-m{ font-size:9.5px; color:var(--text-faint); font-weight:700; text-transform:uppercase; }
@@ -613,22 +633,24 @@
       </div>
     </div>
 
-    <div class="tiles">
-      <div class="tile">
-        <div class="l"><span class="dot" style="background:var(--income)"></span>Ingresos</div>
-        <div class="v" id="tileIncome">0 €</div>
+    <div class="money-split">
+      <div class="split-top">
+        <div class="split-stat">
+          <div class="split-label"><span class="dot" style="background:var(--income)"></span>Ingresos</div>
+          <div class="split-value pos" id="tileIncome">0 €</div>
+        </div>
+        <div class="split-stat right">
+          <div class="split-label">Gasto total<span class="dot" style="background:var(--violet)"></span></div>
+          <div class="split-value neg" id="tileTotal">0 €</div>
+        </div>
       </div>
-      <div class="tile">
-        <div class="l"><span class="dot" style="background:var(--violet)"></span>Gastos fijos</div>
-        <div class="v" id="tileFixed">0 €</div>
+      <div class="split-bar">
+        <div class="split-bar-seg fixed" id="splitBarFixed" style="width:0%;"></div>
+        <div class="split-bar-seg variable" id="splitBarVariable" style="width:0%;"></div>
       </div>
-      <div class="tile">
-        <div class="l"><span class="dot" style="background:#4FB8E8"></span>Gastos variables</div>
-        <div class="v" id="tileVariable">0 €</div>
-      </div>
-      <div class="tile">
-        <div class="l"><span class="dot" style="background:var(--danger)"></span>Gasto total</div>
-        <div class="v" id="tileTotal">0 €</div>
+      <div class="split-legend">
+        <div class="split-legend-item"><span class="dot" style="background:var(--danger)"></span>Fijos <b id="tileFixed">0 €</b><span class="pct" id="tileFixedPct"></span></div>
+        <div class="split-legend-item"><span class="dot" style="background:#FFD60A"></span>Variables <b id="tileVariable">0 €</b><span class="pct" id="tileVariablePct"></span></div>
       </div>
     </div>
 
@@ -1229,6 +1251,12 @@
     document.getElementById("tileFixed").textContent = fmt(totalFixed);
     document.getElementById("tileVariable").textContent = fmt(totalVariable);
     document.getElementById("tileTotal").textContent = fmt(totalExpense);
+    var fixedPct = totalExpense>0 ? Math.round((totalFixed/totalExpense)*100) : 0;
+    var variablePct = totalExpense>0 ? 100-fixedPct : 0;
+    document.getElementById("splitBarFixed").style.width = fixedPct+"%";
+    document.getElementById("splitBarVariable").style.width = variablePct+"%";
+    document.getElementById("tileFixedPct").textContent = totalExpense>0 ? " · "+fixedPct+"%" : "";
+    document.getElementById("tileVariablePct").textContent = totalExpense>0 ? " · "+variablePct+"%" : "";
 
     // saved this month / this year (always real current month/year regardless of filter)
     var monthRange = getPeriodRange("month", 0);
@@ -1314,18 +1342,23 @@
     var now = new Date();
     var bars = [];
     var maxAbs = 1;
-    for(var i=5;i>=0;i--){
+    var prevBal = null;
+    for(var i=6;i>=0;i--){
       var d = new Date(now.getFullYear(), now.getMonth()-i, 1);
       var r = { start:d, end:new Date(d.getFullYear(), d.getMonth()+1, 1) };
       var inc = allIncomeTx().filter(function(x){ return inRange(x.date, r); }).reduce(function(a,x){ return a+x.amount; },0);
       var exp = allExpenseTx().filter(function(x){ return inRange(x.date, r); }).reduce(function(a,x){ return a+x.amount; },0);
       var bal = inc-exp;
+      if(i===6){ prevBal = bal; continue; }
+      var pct = Math.abs(prevBal)>=1 ? Math.round(((bal-prevBal)/Math.abs(prevBal))*100) : null;
       maxAbs = Math.max(maxAbs, Math.abs(bal));
-      bars.push({ label: MONTHS_SHORT[d.getMonth()], value: bal });
+      bars.push({ label: MONTHS_SHORT[d.getMonth()], value: bal, pct: pct });
+      prevBal = bal;
     }
     el.innerHTML = bars.map(function(b){
-      var h = Math.max(4, Math.round((Math.abs(b.value)/maxAbs) * 64));
-      return '<div class="trend-col"><div style="flex:1;display:flex;align-items:flex-end;justify-content:center;width:100%;">' +
+      var h = Math.max(4, Math.round((Math.abs(b.value)/maxAbs) * 68));
+      var pctLabel = b.pct===null ? "" : '<div class="trend-pct '+(b.pct>=0?'up':'down')+'">'+(b.pct>0?'+':'')+b.pct+'%</div>';
+      return '<div class="trend-col"><div class="trend-bar-wrap">' + pctLabel +
         '<div class="trend-bar'+(b.value<0?' neg':'')+'" style="height:'+h+'px;" title="'+b.label+': '+fmtSigned(b.value)+'"></div>' +
         '</div><div class="trend-m">'+b.label+'</div></div>';
     }).join("");
