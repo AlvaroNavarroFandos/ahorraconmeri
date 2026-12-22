@@ -633,19 +633,13 @@
     </div>
 
     <div class="card">
-      <div class="card-head">
-        <div class="card-title">Gastos variables</div>
-        <div class="seg" id="donutSeg">
-          <button data-m="cat" class="active">Por categoría</button>
-          <button data-m="all">Agrupado</button>
-        </div>
+      <div class="card-title" style="margin-bottom:12px;">Gastos por categoría</div>
+      <div class="seg seg-lg" id="donutSeg" style="margin-bottom:14px;">
+        <button data-m="fixed">Fijos</button>
+        <button data-m="variable" class="active">Variables</button>
+        <button data-m="all">Totales</button>
       </div>
       <div id="donutArea"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title" style="margin-bottom:12px;">Gastos fijos por categoría</div>
-      <div id="donutFixedArea"></div>
     </div>
 
     <div class="card">
@@ -1185,7 +1179,7 @@
   }
 
   /* ---------- Rendering: Dashboard ---------- */
-  var donutMode = "cat";
+  var donutMode = "variable";
 
   function renderDashboard(){
     var range = getPeriodRange(periodType, periodOffset);
@@ -1251,7 +1245,6 @@
     document.getElementById("savedYear").style.color = sy<0 ? "var(--danger)" : "var(--accent)";
 
     renderDonut(expTx);
-    renderFixedDonut(expTx);
     renderTrend();
     updateBudgetIndicators();
   }
@@ -1265,12 +1258,15 @@
 
   function renderDonut(expTx){
     var area = document.getElementById("donutArea");
-    var variableTx = expTx.filter(function(e){ return e.kind==="variable"; });
-    var fixedTx = expTx.filter(function(e){ return e.kind==="fixed"; });
-    var source = donutMode==="cat" ? variableTx : expTx;
+    var source = donutMode==="fixed" ? expTx.filter(function(e){ return e.kind==="fixed"; })
+      : donutMode==="variable" ? expTx.filter(function(e){ return e.kind==="variable"; })
+      : expTx;
 
     if(source.length===0){
-      area.innerHTML = '<div class="empty-note">Sin gastos registrados en este periodo todavía.</div>';
+      var emptyMsg = donutMode==="fixed" ? "Sin gastos fijos registrados en este periodo todavía."
+        : donutMode==="variable" ? "Sin gastos variables registrados en este periodo todavía."
+        : "Sin gastos registrados en este periodo todavía.";
+      area.innerHTML = '<div class="empty-note">'+emptyMsg+'</div>';
       return;
     }
 
@@ -1312,52 +1308,6 @@
     area.innerHTML = '<div class="donut-wrap"><div>'+svg+'</div><div class="legend">'+legend+'</div></div>';
   }
 
-  function renderFixedDonut(expTx){
-    var area = document.getElementById("donutFixedArea");
-    var source = expTx.filter(function(e){ return e.kind==="fixed"; });
-
-    if(source.length===0){
-      area.innerHTML = '<div class="empty-note">Sin gastos fijos registrados en este periodo todavía.</div>';
-      return;
-    }
-
-    var byCat = {};
-    source.forEach(function(e){
-      byCat[e.category] = (byCat[e.category]||0) + e.amount;
-    });
-    var entries = Object.keys(byCat).map(function(k){ return { id:k, value:byCat[k] }; })
-      .sort(function(a,b){ return b.value - a.value; });
-    var total = entries.reduce(function(a,e){ return a+e.value; },0);
-
-    var r = 60, cx=72, cy=72, sw=24;
-    var circumference = 2*Math.PI*r;
-    var offset = 0;
-    var arcs = '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="'+sw+'"/>';
-    entries.forEach(function(e){
-      var c = cat(e.id);
-      var len = (e.value/total) * circumference;
-      arcs += '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="'+c.color+'" stroke-width="'+sw+'" ' +
-              'stroke-dasharray="'+len+' '+(circumference-len)+'" stroke-dashoffset="'+(-offset)+'" stroke-linecap="butt" ' +
-              'transform="rotate(-90 '+cx+' '+cy+')"/>';
-      offset += len;
-    });
-
-    var valueStr = fmt(total).replace(" €","");
-    var fs = donutFontSize(valueStr);
-    var svg = '<svg width="144" height="144" viewBox="0 0 144 144">' + arcs +
-      '<text x="'+cx+'" y="'+(cy-11)+'" text-anchor="middle" class="donut-center-label">TOTAL</text>' +
-      '<text x="'+cx+'" y="'+(cy+15)+'" text-anchor="middle" class="donut-center-value" style="font-size:'+fs+'px;">'+valueStr+'</text>' +
-      '</svg>';
-
-    var legend = entries.slice(0,6).map(function(e){
-      var c = cat(e.id);
-      var pct = Math.round((e.value/total)*100);
-      return '<div class="legend-row"><span class="dot" style="background:'+c.color+'"></span>' +
-        '<span class="name">'+c.name+'</span><span class="pct">'+pct+'%</span><span class="amt">'+fmt(e.value)+'</span></div>';
-    }).join("");
-
-    area.innerHTML = '<div class="donut-wrap"><div>'+svg+'</div><div class="legend">'+legend+'</div></div>';
-  }
 
   function renderTrend(){
     var el = document.getElementById("trendChart");
