@@ -1104,6 +1104,9 @@
       <div class="field"><label>Categoría</label>
         <div class="cat-grid" id="inCatGrid"></div>
       </div>
+      <div class="field hidden" id="inAccField"><label>Cuenta a la que entra</label>
+        <div class="cat-grid" id="inAccGrid"></div>
+      </div>
       <div class="field"><label>Nota (opcional)</label><input id="inName" placeholder="Ej. Paga doble, Finiquito…"></div>
       <button class="btn-primary" id="inSave">Añadir ingreso</button>
     </div>
@@ -1114,6 +1117,9 @@
       </div>
       <div class="field"><label>Categoría</label>
         <div class="cat-grid" id="fiCatGrid"></div>
+      </div>
+      <div class="field hidden" id="fiAccField"><label>Cuenta a la que entra</label>
+        <div class="cat-grid" id="fiAccGrid"></div>
       </div>
       <div class="field"><label>Nombre (opcional)</label><input id="fiName" placeholder="Ej. Nómina"></div>
       <div class="row" style="padding:2px 0 14px;border:none;">
@@ -1567,6 +1573,13 @@
     });
     (state.variableExpenses||[]).forEach(function(v){
       if(v.accountId===accountId) bal -= v.amount;
+    });
+    (state.incomeLogs||[]).forEach(function(l){
+      var fi = (state.fixedIncomes||[]).find(function(f){ return f.id===l.fixedIncomeId; });
+      if(fi && fi.accountId===accountId) bal += l.amount;
+    });
+    (state.incomes||[]).forEach(function(i){
+      if(i.accountId===accountId) bal += i.amount;
     });
     return bal;
   }
@@ -3037,8 +3050,22 @@
   var fiSelectedCat = "nomina";
   var inEditingId = null;
   var fiEditingId = null;
+  var inSelectedAccount = null;
+  var fiSelectedAccount = null;
   function inCatPick(id){ inSelectedCat=id; renderCatGrid("inCatGrid", inSelectedCat, inCatPick, INCOME_CATEGORIES); }
   function fiCatPick(id){ fiSelectedCat=id; renderCatGrid("fiCatGrid", fiSelectedCat, fiCatPick, INCOME_CATEGORIES); }
+  function inAccPick(id){ inSelectedAccount=id; renderAccountGrid("inAccGrid", inSelectedAccount, inAccPick, null, "Añade una cuenta primero."); }
+  function fiAccPick(id){ fiSelectedAccount=id; renderAccountGrid("fiAccGrid", fiSelectedAccount, fiAccPick, null, "Añade una cuenta primero."); }
+  function refreshInAccField(){
+    var has = (state.accounts||[]).length>0;
+    document.getElementById("inAccField").classList.toggle("hidden", !has);
+    if(has) renderAccountGrid("inAccGrid", inSelectedAccount, inAccPick, null, "Añade una cuenta primero.");
+  }
+  function refreshFiAccField(){
+    var has = (state.accounts||[]).length>0;
+    document.getElementById("fiAccField").classList.toggle("hidden", !has);
+    if(has) renderAccountGrid("fiAccGrid", fiSelectedAccount, fiAccPick, null, "Añade una cuenta primero.");
+  }
 
   function setIncomeMode(mode){
     Array.prototype.forEach.call(document.querySelectorAll("#incomeModeSeg button"), function(b){ b.classList.toggle("active", b.getAttribute("data-im")===mode); });
@@ -3065,6 +3092,11 @@
     document.getElementById("fiAutoToggle").classList.remove("on");
     renderCatGrid("inCatGrid", inSelectedCat, inCatPick, INCOME_CATEGORIES);
     renderCatGrid("fiCatGrid", fiSelectedCat, fiCatPick, INCOME_CATEGORIES);
+    var firstAcc = (state.accounts&&state.accounts[0]) ? state.accounts[0].id : null;
+    inSelectedAccount = firstAcc;
+    fiSelectedAccount = firstAcc;
+    refreshInAccField();
+    refreshFiAccField();
     setIncomeMode("single");
   }
 
@@ -3081,6 +3113,8 @@
     document.getElementById("inAmount").value = i.amount;
     document.getElementById("inDate").value = i.date;
     renderCatGrid("inCatGrid", inSelectedCat, inCatPick, INCOME_CATEGORIES);
+    inSelectedAccount = i.accountId || ((state.accounts&&state.accounts[0]) ? state.accounts[0].id : null);
+    refreshInAccField();
     setIncomeMode("single");
     document.getElementById("modalIncome").classList.remove("hidden");
     window.setTimeout(function(){ document.getElementById("inAmount").focus(); }, 150);
@@ -3101,6 +3135,8 @@
     fiAutoOn = !!fi.auto;
     document.getElementById("fiAutoToggle").classList.toggle("on", fiAutoOn);
     renderCatGrid("fiCatGrid", fiSelectedCat, fiCatPick, INCOME_CATEGORIES);
+    fiSelectedAccount = fi.accountId || ((state.accounts&&state.accounts[0]) ? state.accounts[0].id : null);
+    refreshFiAccField();
     setIncomeMode("fixed");
     document.getElementById("modalIncome").classList.remove("hidden");
     window.setTimeout(function(){ document.getElementById("fiAmount").focus(); }, 150);
@@ -3110,6 +3146,8 @@
     document.getElementById("inDate").value = todayISO();
     renderCatGrid("inCatGrid", inSelectedCat, inCatPick, INCOME_CATEGORIES);
     renderCatGrid("fiCatGrid", fiSelectedCat, fiCatPick, INCOME_CATEGORIES);
+    refreshInAccField();
+    refreshFiAccField();
     Array.prototype.forEach.call(document.querySelectorAll("#incomeModeSeg button"), function(btn){
       btn.addEventListener("click", function(){
         var mode = btn.getAttribute("data-im");
@@ -3128,9 +3166,9 @@
       if(!amount || amount<=0){ shake(); return; }
       if(inEditingId){
         var i = state.incomes.find(function(x){ return x.id===inEditingId; });
-        if(i){ i.name=name; i.amount=amount; i.date=date; i.category=inSelectedCat; }
+        if(i){ i.name=name; i.amount=amount; i.date=date; i.category=inSelectedCat; i.accountId=inSelectedAccount; }
       } else {
-        state.incomes.push({ id:uid(), name:name, amount:amount, date:date, category:inSelectedCat });
+        state.incomes.push({ id:uid(), name:name, amount:amount, date:date, category:inSelectedCat, accountId:inSelectedAccount });
       }
       saveState();
       renderIncomeList(); renderDashboard();
@@ -3147,9 +3185,9 @@
       if(!amount || amount<=0 || !day || day<1 || day>31){ shake(); return; }
       if(fiEditingId){
         var fi = state.fixedIncomes.find(function(x){ return x.id===fiEditingId; });
-        if(fi){ fi.name=name; fi.amount=amount; fi.day=day; fi.auto=fiAutoOn; fi.category=fiSelectedCat; }
+        if(fi){ fi.name=name; fi.amount=amount; fi.day=day; fi.auto=fiAutoOn; fi.category=fiSelectedCat; fi.accountId=fiSelectedAccount; }
       } else {
-        state.fixedIncomes.push({ id:uid(), name:name, amount:amount, day:day, auto:fiAutoOn, createdAt:todayISO(), category:fiSelectedCat });
+        state.fixedIncomes.push({ id:uid(), name:name, amount:amount, day:day, auto:fiAutoOn, createdAt:todayISO(), category:fiSelectedCat, accountId:fiSelectedAccount });
       }
       saveState();
       renderFixedIncomeList(); renderFiPickerList(); renderDashboard();
