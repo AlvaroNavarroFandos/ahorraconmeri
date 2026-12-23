@@ -101,7 +101,7 @@
   }
   .brand-mark img{ width:100%; height:100%; object-fit:cover; display:block; }
   .brand{ cursor:pointer; }
-  .hero-piggy{ position:absolute; top:14px; right:16px; width:84px; height:84px; z-index:2; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.45)); }
+  .hero-piggy{ position:absolute; top:40px; right:16px; width:84px; height:84px; z-index:2; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.45)); }
   .hero-piggy img{ width:100%; height:100%; object-fit:contain; display:block; }
   .brand-name{ font-family:var(--font-display); font-size:19px; font-weight:700; letter-spacing:-0.1px; }
   .brand-name b{ color:var(--accent); font-weight:600; }
@@ -176,7 +176,7 @@
     box-shadow:0 0 0 1px rgba(224,179,99,0.12) inset; position:relative;
   }
   .hero-amount{
-    font-family:var(--font-display); font-weight:600; font-size:42px; line-height:1.05;
+    font-family:var(--font-display); font-weight:600; font-size:46px; line-height:1.05;
     margin:0; position:relative; letter-spacing:-0.5px;
   }
   .hero-amount.neg{ color:var(--danger); }
@@ -211,7 +211,7 @@
   .split-label{ display:flex; align-items:center; gap:7px; font-size:11.5px; color:var(--text-dim); font-weight:700; text-transform:uppercase; letter-spacing:0.3px; }
   .split-stat.right .split-label{ justify-content:flex-end; }
   .split-label .sq{ width:8px; height:8px; border-radius:3px; flex:0 0 auto; box-shadow:0 0 0 1px rgba(255,255,255,0.1); }
-  .split-value{ font-size:24px; font-weight:800; margin-top:8px; letter-spacing:-0.3px; }
+  .split-value{ font-size:27px; font-weight:800; margin-top:8px; letter-spacing:-0.3px; }
   .split-value.pos{ color:var(--income); }
   .split-value.neg{ color:var(--violet); }
   .split-bar{
@@ -224,13 +224,14 @@
   .split-bar-seg.variable{ background:linear-gradient(90deg, var(--gold-dim), var(--gold)); }
   .split-legend{ display:flex; gap:9px; }
   .split-legend-item{
-    display:flex; align-items:center; gap:8px; font-size:11.5px; color:var(--text-dim); font-weight:600;
+    display:flex; align-items:center; gap:7px; font-size:11.5px; color:var(--text-dim); font-weight:600;
     flex:1; min-width:0; background:var(--surface-2); border:1px solid var(--border);
-    border-radius:13px; padding:10px 12px;
+    border-radius:13px; padding:10px 10px; overflow:hidden;
   }
-  .split-legend-item .sli-amt{ margin-left:auto; display:flex; align-items:baseline; gap:4px; white-space:nowrap; }
-  .split-legend-item b{ color:var(--text); font-weight:800; font-size:12.5px; }
-  .split-legend-item .pct{ color:var(--text-faint); font-weight:600; font-size:10.5px; }
+  .split-legend-item .sli-label{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .split-legend-item .sli-amt{ margin-left:auto; flex:0 0 auto; display:flex; align-items:baseline; gap:3px; white-space:nowrap; }
+  .split-legend-item b{ color:var(--text); font-weight:800; font-size:14px; }
+  .split-legend-item .pct{ color:var(--text-faint); font-weight:600; font-size:11px; }
   .split-legend-item .sq{ width:9px; height:9px; border-radius:3px; flex:0 0 auto; box-shadow:0 0 0 1px rgba(255,255,255,0.1); }
 
   /* ---------- Section card ---------- */
@@ -640,7 +641,7 @@
   .section-title{ font-size:11.5px; font-weight:700; color:var(--text-faint); text-transform:uppercase; letter-spacing:0.6px; margin: 2px 0 10px; }
 
   @media (min-width:430px){
-    .hero-amount{ font-size:46px; }
+    .hero-amount{ font-size:50px; }
   }
 
   /* ---------- Wrapped: resumen anual ---------- */
@@ -793,8 +794,8 @@
         <div class="split-bar-seg variable" id="splitBarVariable" style="width:0%;"></div>
       </div>
       <div class="split-legend">
-        <div class="split-legend-item"><span class="sq" style="background:var(--danger)"></span>Fijos<span class="sli-amt"><b id="tileFixed">0 €</b><span class="pct" id="tileFixedPct"></span></span></div>
-        <div class="split-legend-item"><span class="sq" style="background:var(--gold)"></span>Variables<span class="sli-amt"><b id="tileVariable">0 €</b><span class="pct" id="tileVariablePct"></span></span></div>
+        <div class="split-legend-item"><span class="sq" style="background:var(--danger)"></span><span class="sli-label">Fijos</span><span class="sli-amt"><b id="tileFixed">0 €</b><span class="pct" id="tileFixedPct"></span></span></div>
+        <div class="split-legend-item"><span class="sq" style="background:var(--gold)"></span><span class="sli-label">Variables</span><span class="sli-amt"><b id="tileVariable">0 €</b><span class="pct" id="tileVariablePct"></span></span></div>
       </div>
     </div>
 
@@ -2074,6 +2075,12 @@
     var s = fmt(Math.abs(n));
     return (n<0? "-":"+") + s;
   }
+  function fmtRound(n){
+    return Math.round(n||0).toLocaleString("es-ES") + " €";
+  }
+  function fmtRoundSigned(n){
+    return (n<0? "-":"+") + fmtRound(Math.abs(n));
+  }
 
   /* ---------- Rendering: Dashboard ---------- */
   var donutMode = "variable";
@@ -2092,7 +2099,7 @@
     var balance = totalIncome - totalExpense;
 
     var heroEl = document.getElementById("heroBalance");
-    heroEl.textContent = fmtSigned(balance);
+    heroEl.textContent = fmtRoundSigned(balance);
     heroEl.className = "hero-amount " + (balance<0 ? "neg":"pos");
 
     var PERIOD_PREV_LABEL = { month:"el mes anterior", quarter:"el trimestre anterior", half:"el semestre anterior", year:"el año anterior" };
@@ -2115,16 +2122,16 @@
         var pct = Math.round(Math.abs(diff/prevBalance)*100);
         text = (up?"↑ ":"↓ ") + pct + "% que " + compareLabel;
       } else {
-        text = (up?"↑ ":"↓ ") + fmt(Math.abs(diff)) + " que " + compareLabel;
+        text = (up?"↑ ":"↓ ") + fmtRound(Math.abs(diff)) + " que " + compareLabel;
       }
       compareEl.textContent = text;
       compareEl.className = "hero-compare " + (up ? "up" : "down");
     }
 
-    document.getElementById("tileIncome").textContent = fmt(totalIncome);
-    document.getElementById("tileFixed").textContent = fmt(totalFixed);
-    document.getElementById("tileVariable").textContent = fmt(totalVariable);
-    document.getElementById("tileTotal").textContent = fmt(totalExpense);
+    document.getElementById("tileIncome").textContent = fmtRound(totalIncome);
+    document.getElementById("tileFixed").textContent = fmtRound(totalFixed);
+    document.getElementById("tileVariable").textContent = fmtRound(totalVariable);
+    document.getElementById("tileTotal").textContent = fmtRound(totalExpense);
     var fixedPct = totalExpense>0 ? Math.round((totalFixed/totalExpense)*100) : 0;
     var variablePct = totalExpense>0 ? 100-fixedPct : 0;
     document.getElementById("splitBarFixed").style.width = fixedPct+"%";
@@ -2149,9 +2156,9 @@
       return inc-exp;
     }
     var sm = savedFor(monthRange), sy = savedFor(yearRange);
-    document.getElementById("savedMonth").textContent = fmtSigned(sm);
+    document.getElementById("savedMonth").textContent = fmtRoundSigned(sm);
     document.getElementById("savedMonth").style.color = sm<0 ? "var(--danger)" : "var(--accent)";
-    document.getElementById("savedYear").textContent = fmtSigned(sy);
+    document.getElementById("savedYear").textContent = fmtRoundSigned(sy);
     document.getElementById("savedYear").style.color = sy<0 ? "var(--danger)" : "var(--accent)";
 
     renderDonut(expTx);
@@ -2193,7 +2200,7 @@
       var b = p.kind==="expense" ? badge(p.category) : incomeBadge(p.category);
       return '<div class="row row-flat">' + b +
         '<div class="row-main"><div class="row-title">'+p.name+'</div><div class="row-sub">día '+p.day+'</div></div>' +
-        '<div class="row-amt '+(p.kind==="income"?"pos":"neg")+'">'+(p.kind==="income"?"+":"")+fmt(p.amount)+'</div>' +
+        '<div class="row-amt '+(p.kind==="income"?"pos":"neg")+'">'+(p.kind==="income"?"+":"")+fmtRound(p.amount)+'</div>' +
         '<button class="row-action" data-pend="'+p.kind+':'+p.id+'">'+(p.kind==="income"?"Marcar recibido":"Marcar pagado")+'</button>' +
         '</div>';
     }).join("");
@@ -2222,10 +2229,10 @@
   }
 
   function donutFontSize(str){
-    if(str.length<=6) return 20;
-    if(str.length<=8) return 17;
-    if(str.length<=10) return 14.5;
-    return 12.5;
+    if(str.length<=6) return 24;
+    if(str.length<=8) return 20.5;
+    if(str.length<=10) return 17.5;
+    return 15;
   }
 
   function renderDonut(expTx){
@@ -2263,7 +2270,7 @@
       offset += len;
     });
 
-    var valueStr = fmt(total).replace(" €","");
+    var valueStr = fmtRound(total).replace(" €","");
     var fs = donutFontSize(valueStr);
     var svg = '<svg width="144" height="144" viewBox="0 0 144 144">' + arcs +
       '<text x="'+cx+'" y="'+(cy-11)+'" text-anchor="middle" class="donut-center-label">TOTAL</text>' +
@@ -2274,7 +2281,7 @@
       var c = cat(e.id);
       var pct = Math.round((e.value/total)*100);
       return '<div class="legend-row"><span class="dot" style="background:'+c.color+'"></span>' +
-        '<span class="name">'+c.name+'</span><span class="pct">'+pct+'%</span><span class="amt">'+fmt(e.value)+'</span></div>';
+        '<span class="name">'+c.name+'</span><span class="pct">'+pct+'%</span><span class="amt">'+fmtRound(e.value)+'</span></div>';
     }).join("");
 
     area.innerHTML = '<div class="donut-wrap"><div>'+svg+'</div><div class="legend">'+legend+'</div></div>';
@@ -2303,7 +2310,7 @@
       var h = Math.max(4, Math.round((Math.abs(b.value)/maxAbs) * 68));
       var pctLabel = b.pct===null ? "" : '<div class="trend-pct '+(b.pct>=0?'up':'down')+'">'+(b.pct>0?'+':'')+b.pct+'%</div>';
       return '<div class="trend-col"><div class="trend-bar-wrap">' + pctLabel +
-        '<div class="trend-bar'+(b.value<0?' neg':'')+'" style="height:'+h+'px;" title="'+b.label+': '+fmtSigned(b.value)+'"></div>' +
+        '<div class="trend-bar'+(b.value<0?' neg':'')+'" style="height:'+h+'px;" title="'+b.label+': '+fmtRoundSigned(b.value)+'"></div>' +
         '</div><div class="trend-m">'+b.label+'</div></div>';
     }).join("");
   }
