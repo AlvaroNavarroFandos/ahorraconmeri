@@ -253,6 +253,8 @@
   .seg-lg button{ flex:1; padding:10px 9px; border-radius:10px; font-size:13.5px; }
   #incomeModeSeg{ border-radius:11px; padding:3px; }
   #incomeModeSeg button{ padding:9px 16px; border-radius:9px; font-size:13px; }
+  #expensesSeg{ border-radius:11px; padding:3px; }
+  #expensesSeg button{ padding:9px 15px; border-radius:9px; font-size:13px; font-weight:800; }
 
   /* donut */
   .donut-wrap{ display:flex; align-items:center; gap:18px; }
@@ -464,24 +466,46 @@
 
   .account-card{
     display:flex; align-items:center; gap:14px;
-    padding:16px 15px; border-radius:17px; margin-bottom:10px;
-    background:var(--surface-2); border:1px solid var(--border);
-    position:relative; overflow:hidden;
+    padding:18px 16px; border-radius:18px; margin-bottom:12px;
+    background:var(--acc-color, var(--accent));
+    position:relative; overflow:hidden; cursor:pointer;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.25) inset, 0 14px 28px -12px var(--acc-shadow, rgba(0,0,0,0.5));
   }
   .account-card::before{
-    content:""; position:absolute; left:0; top:0; bottom:0; width:4px;
-    background:var(--acc-color, var(--accent));
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(135deg, rgba(255,255,255,0.2), rgba(0,0,0,0.1) 65%);
   }
   .account-card .acc-icon{
-    width:46px; height:46px; border-radius:14px; flex:0 0 auto;
+    width:46px; height:46px; border-radius:14px; flex:0 0 auto; position:relative; z-index:1;
     display:flex; align-items:center; justify-content:center;
-    background:var(--acc-color-soft, var(--accent-soft));
+    background:rgba(0,0,0,0.22); box-shadow:0 0 0 1px rgba(255,255,255,0.22) inset;
   }
-  .account-card .acc-icon svg{ width:21px; height:21px; }
-  .account-card .acc-main{ flex:1; min-width:0; }
-  .account-card .acc-name{ font-size:15.5px; font-weight:800; letter-spacing:-0.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .account-card .acc-kind{ font-size:11.5px; color:var(--text-dim); margin-top:2px; font-weight:600; }
-  .account-card .acc-amt{ font-size:18px; font-weight:800; letter-spacing:-0.3px; white-space:nowrap; }
+  .account-card .acc-icon svg{ width:21px; height:21px; filter:drop-shadow(0 1px 1px rgba(0,0,0,0.3)); }
+  .account-card .acc-main{ flex:1; min-width:0; position:relative; z-index:1; }
+  .account-card .acc-name{ font-size:15.5px; font-weight:800; letter-spacing:-0.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,0.3); }
+  .account-card .acc-kind{ font-size:11.5px; color:rgba(255,255,255,0.88); margin-top:2px; font-weight:600; text-shadow:0 1px 2px rgba(0,0,0,0.25); }
+  .account-card .acc-amt{ font-size:18.5px; font-weight:800; letter-spacing:-0.3px; white-space:nowrap; color:#fff; position:relative; z-index:1; text-shadow:0 1px 3px rgba(0,0,0,0.3); }
+
+  .accounts-sheet-title{
+    font-size:13.5px; font-weight:800; color:var(--text-dim); margin:4px 2px 2px;
+    text-transform:uppercase; letter-spacing:0.8px;
+  }
+  .accounts-top-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:8px 0 16px; }
+  .accounts-balance-box{
+    display:inline-block; border:2.5px solid var(--blue); border-radius:16px;
+    padding:9px 16px; margin:0; flex:0 1 auto; min-width:0;
+    background:rgba(47,107,255,0.1);
+    box-shadow:0 0 0 1px rgba(47,107,255,0.14) inset;
+  }
+  .accounts-balance-box .balance-amount{ margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .accounts-top-actions{ display:flex; gap:10px; flex:0 0 auto; }
+  .acc-action-btn{
+    width:52px; height:52px; border-radius:16px; border:none; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; flex:0 0 auto;
+    background:var(--accent-soft);
+  }
+  .acc-action-btn svg{ width:23px; height:23px; }
+  .acc-action-btn--violet{ background:var(--violet-soft); }
 
   .color-grid{ display:flex; flex-wrap:wrap; gap:11px; padding:4px 2px 2px; }
   .color-swatch{ width:32px; height:32px; border-radius:50%; cursor:pointer; position:relative; box-shadow:0 0 0 2px var(--surface-2); }
@@ -1028,6 +1052,9 @@
     <div class="field"><label>Categoría</label>
       <div class="cat-grid" id="fxCatGrid"></div>
     </div>
+    <div class="field hidden" id="fxAccField"><label>Cuenta de la que sale</label>
+      <div class="cat-grid" id="fxAccGrid"></div>
+    </div>
     <div class="row" style="padding:2px 0 14px;border:none;">
       <div class="row-main"><div class="row-title">Automatizar</div><div class="row-sub">Se registra solo cada mes en el día indicado</div></div>
       <div class="row-toggle" id="fxAutoToggle"><div class="knob"></div></div>
@@ -1048,6 +1075,9 @@
     </div>
     <div class="field"><label>Categoría</label>
       <div class="cat-grid" id="vxCatGrid"></div>
+    </div>
+    <div class="field hidden" id="vxAccField"><label>Cuenta de la que sale</label>
+      <div class="cat-grid" id="vxAccGrid"></div>
     </div>
     <div class="field"><label>Nota (opcional)</label><input id="vxNote" placeholder="Ej. Cena con amigas"></div>
     <button class="btn-primary" id="vxSave">Añadir gasto</button>
@@ -1142,21 +1172,16 @@
   <div class="sheet sheet--form" style="position:relative;">
     <button class="sheet-close" data-modal-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="sheet-handle"></div>
-    <div class="sheet-title" style="margin-bottom:2px;">Cuentas e inversiones</div>
-    <div class="balance-amount" id="totalBalanceAmount" style="margin:2px 2px 16px;">0 €</div>
-
-    <div id="accountPickerList"></div>
-
-    <div style="display:flex;gap:10px;margin:4px 0 2px;">
-      <div class="sheet-opt" id="accountPickerNew" style="flex:1; margin:0;">
-        <div class="badge" style="background:var(--accent-soft);"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
-        <span>Añadir cuenta</span>
+    <div class="accounts-sheet-title">Cuentas e inversiones</div>
+    <div class="accounts-top-row">
+      <div class="accounts-balance-box"><div class="balance-amount" id="totalBalanceAmount">0 €</div></div>
+      <div class="accounts-top-actions">
+        <button class="acc-action-btn" id="accountPickerNew" title="Añadir cuenta"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button class="acc-action-btn acc-action-btn--violet" id="transferPickerNew" title="Traspaso entre cuentas"><svg viewBox="0 0 24 24" fill="none" stroke="var(--violet)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
       </div>
     </div>
-    <div class="sheet-opt" id="transferPickerNew">
-      <div class="badge" style="background:var(--violet-soft);"><svg viewBox="0 0 24 24" fill="none" stroke="var(--violet)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></div>
-      <span>Traspaso entre cuentas</span>
-    </div>
+
+    <div id="accountPickerList"></div>
 
     <div id="transferList"></div>
     <div id="transferLogList"></div>
@@ -1536,6 +1561,13 @@
       if(rt.toAccountId===accountId) bal += l.amount;
       if(rt.fromAccountId===accountId) bal -= l.amount;
     });
+    (state.fixedLogs||[]).forEach(function(l){
+      var fx = (state.fixedExpenses||[]).find(function(f){ return f.id===l.fixedId; });
+      if(fx && fx.accountId===accountId) bal -= l.amount;
+    });
+    (state.variableExpenses||[]).forEach(function(v){
+      if(v.accountId===accountId) bal -= v.amount;
+    });
     return bal;
   }
   function allTimeNet(){
@@ -1584,10 +1616,11 @@
     var r = parseInt(h.substring(0,2),16), g = parseInt(h.substring(2,4),16), b = parseInt(h.substring(4,6),16);
     return "rgba("+r+","+g+","+b+","+alpha+")";
   }
-  function accountIconSvg(a){
+  function accountIconSvg(a, strokeColor){
+    var sc = strokeColor || a.color || "var(--accent)";
     return a.kind==="inversion"
-      ? '<svg viewBox="0 0 24 24" fill="none" stroke="'+a.color+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 4 9-10"/><path d="M15 5h6v6"/></svg>'
-      : '<svg viewBox="0 0 24 24" fill="none" stroke="'+a.color+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2.5"/><path d="M2 10h20"/></svg>';
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="'+sc+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 4 9-10"/><path d="M15 5h6v6"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="'+sc+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2.5"/><path d="M2 10h20"/></svg>';
   }
 
   function renderBalanceCard(){
@@ -1605,9 +1638,9 @@
       return;
     }
     el.innerHTML = accounts.map(function(a){
-      var c = a.color || "var(--accent)";
-      return '<div class="account-card" data-acc="'+a.id+'" style="--acc-color:'+c+'; --acc-color-soft:'+hexToRgba(c,0.16)+';">' +
-        '<div class="acc-icon">'+accountIconSvg(a)+'</div>' +
+      var c = a.color || "#2bdba3";
+      return '<div class="account-card" data-acc="'+a.id+'" style="--acc-color:'+c+'; --acc-shadow:'+hexToRgba(c,0.5)+';">' +
+        '<div class="acc-icon">'+accountIconSvg(a,"#fff")+'</div>' +
         '<div class="acc-main"><div class="acc-name">'+a.name+'</div><div class="acc-kind">'+(a.kind==="inversion"?"Inversión":"Cuenta bancaria")+'</div></div>' +
         '<div class="acc-amt">'+fmt(accountBalance(a.id))+'</div>' +
         '</div>';
@@ -1735,11 +1768,11 @@
   var trMode = "single";
   var trFromId = null, trToId = null, trAutoOn = false;
 
-  function renderAccountGrid(containerId, selected, onPick, excludeId){
+  function renderAccountGrid(containerId, selected, onPick, excludeId, emptyMsg){
     var el = document.getElementById(containerId);
     if(!el) return;
     var accounts = (state.accounts||[]).filter(function(a){ return a.id!==excludeId; });
-    if(accounts.length===0){ el.innerHTML = '<div class="empty-note">Añade al menos dos cuentas primero.</div>'; return; }
+    if(accounts.length===0){ el.innerHTML = '<div class="empty-note">'+(emptyMsg||"Añade al menos dos cuentas primero.")+'</div>'; return; }
     el.innerHTML = accounts.map(function(a){
       return '<div class="cat-opt'+(a.id===selected?' sel':'')+'" data-acc="'+a.id+'">' +
         '<div class="badge" style="background:'+hexToRgba(a.color,0.18)+';">'+accountIconSvg(a)+'</div>' +
@@ -1815,7 +1848,7 @@
       var label = (rt.name? rt.name+' · ' : '') + (fromA?fromA.name:'?') + ' → ' + (toA?toA.name:'?');
       return '<div class="transfer-row" data-tr="'+rt.id+'">' +
         '<svg class="tr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>' +
-        '<div class="tr-main"><div class="tr-title">'+label+'</div><div class="tr-sub">día '+rt.day+(rt.auto?' · automático':'')+'</div></div>' +
+        '<div class="tr-main"><div class="tr-title">'+label+'</div><div class="tr-sub">día '+rt.day+(rt.auto?' · auto':'')+'</div></div>' +
         '<div class="tr-amt">'+fmt(rt.amount)+'</div>' +
         (rt.auto
           ? '<span class="tr-action'+(loggedThisMonth?' done':'')+'" style="pointer-events:none;">'+(loggedThisMonth?'Hecho':'Pendiente')+'</span>'
@@ -2201,7 +2234,7 @@
       return '<div class="row row-flat">' + b +
         '<div class="row-main"><div class="row-title">'+p.name+'</div><div class="row-sub">día '+p.day+'</div></div>' +
         '<div class="row-amt '+(p.kind==="income"?"pos":"neg")+'">'+(p.kind==="income"?"+":"")+fmtRound(p.amount)+'</div>' +
-        '<button class="row-action" data-pend="'+p.kind+':'+p.id+'">'+(p.kind==="income"?"Marcar recibido":"Marcar pagado")+'</button>' +
+        '<button class="row-action" data-pend="'+p.kind+':'+p.id+'">'+"Marcar"+'</button>' +
         '</div>';
     }).join("");
     Array.prototype.forEach.call(document.querySelectorAll("[data-pend]"), function(btn){
@@ -2733,16 +2766,14 @@
     el.innerHTML = items.map(function(fx){
       var loggedThisMonth = state.fixedLogs.some(function(l){ return l.fixedId===fx.id && l.month===cm; });
       var c = cat(fx.category);
-      return '<div class="row" data-fx="'+fx.id+'">' +
-        '<div class="row-top">' + badge(fx.category) +
+      return '<div class="row row-flat" data-fx="'+fx.id+'">' + badge(fx.category) +
         '<div class="row-main"><div class="row-title">'+fx.name+'</div>' +
-        '<div class="row-sub">'+c.name+' · día '+fx.day+(fx.auto?' · automático':'')+'</div></div>' +
-        '</div>' +
-        '<div class="row-bottom"><div class="row-amt neg">'+fmt(fx.amount)+'</div>' +
+        '<div class="row-sub">'+c.name+' · día '+fx.day+(fx.auto?' · auto':'')+'</div></div>' +
+        '<div class="row-amt neg">'+fmt(fx.amount)+'</div>' +
         (fx.auto
           ? '<span class="row-action'+(loggedThisMonth?' done':'')+'" style="pointer-events:none;">'+(loggedThisMonth?'Pagado':'Pendiente')+'</span>'
-          : '<button class="row-action'+(loggedThisMonth?' done':'')+'" data-mark="'+fx.id+'">'+(loggedThisMonth?'Pagado ✓':'Marcar pagado')+'</button>') +
-        '</div></div>';
+          : '<button class="row-action'+(loggedThisMonth?' done':'')+'" data-mark="'+fx.id+'">'+(loggedThisMonth?'Pagado ✓':'Marcar')+'</button>') +
+        '</div>';
     }).join("");
 
     Array.prototype.forEach.call(el.querySelectorAll("[data-mark]"), function(btn){
@@ -2786,7 +2817,7 @@
         '<div class="row-amt neg">'+fmt(fx.amount)+'</div>' +
         (fx.auto
           ? '<span class="row-action'+(loggedThisMonth?' done':'')+'" style="pointer-events:none;">'+(loggedThisMonth?'Pagado':'Pendiente')+'</span>'
-          : '<button class="row-action'+(loggedThisMonth?' done':'')+'" data-mark="'+fx.id+'">'+(loggedThisMonth?'Pagado ✓':'Marcar pagado')+'</button>') +
+          : '<button class="row-action'+(loggedThisMonth?' done':'')+'" data-mark="'+fx.id+'">'+(loggedThisMonth?'Pagado ✓':'Marcar')+'</button>') +
         '</div>';
     }).join("");
     Array.prototype.forEach.call(el.querySelectorAll("[data-mark]"), function(btn){
@@ -2823,7 +2854,14 @@
   }
 
   var fxEditingId = null;
+  var fxSelectedAccount = null;
   function fxCatPick(id){ fxSelectedCat=id; renderCatGrid("fxCatGrid", fxSelectedCat, fxCatPick); }
+  function fxAccPick(id){ fxSelectedAccount=id; renderAccountGrid("fxAccGrid", fxSelectedAccount, fxAccPick, null, "Añade una cuenta primero."); }
+  function refreshFxAccField(){
+    var has = (state.accounts||[]).length>0;
+    document.getElementById("fxAccField").classList.toggle("hidden", !has);
+    if(has) renderAccountGrid("fxAccGrid", fxSelectedAccount, fxAccPick, null, "Añade una cuenta primero.");
+  }
   function resetFixedForm(){
     fxEditingId = null;
     document.getElementById("modalFixedTitle").textContent = "Nuevo gasto fijo";
@@ -2835,6 +2873,8 @@
     document.getElementById("fxAutoToggle").classList.remove("on");
     fxSelectedCat = "hogar";
     renderCatGrid("fxCatGrid", fxSelectedCat, fxCatPick);
+    fxSelectedAccount = (state.accounts&&state.accounts[0]) ? state.accounts[0].id : null;
+    refreshFxAccField();
   }
   function openFixedEdit(id){
     var fx = state.fixedExpenses.find(function(f){ return f.id===id; });
@@ -2849,12 +2889,15 @@
     document.getElementById("fxAutoToggle").classList.toggle("on", fxAutoOn);
     fxSelectedCat = fx.category;
     renderCatGrid("fxCatGrid", fxSelectedCat, fxCatPick);
+    fxSelectedAccount = fx.accountId || ((state.accounts&&state.accounts[0]) ? state.accounts[0].id : null);
+    refreshFxAccField();
     document.getElementById("modalFixed").classList.remove("hidden");
     window.setTimeout(function(){ document.getElementById("fxName").focus(); }, 150);
   }
 
   function initFixedForm(){
     renderCatGrid("fxCatGrid", fxSelectedCat, fxCatPick);
+    refreshFxAccField();
     document.getElementById("fxAutoToggle").addEventListener("click", function(){
       fxAutoOn = !fxAutoOn;
       this.classList.toggle("on", fxAutoOn);
@@ -2869,10 +2912,10 @@
       if(fxEditingId){
         var fx = state.fixedExpenses.find(function(f){ return f.id===fxEditingId; });
         if(fx){
-          fx.name=name; fx.amount=amount; fx.category=fxSelectedCat; fx.day=day; fx.auto=fxAutoOn;
+          fx.name=name; fx.amount=amount; fx.category=fxSelectedCat; fx.day=day; fx.auto=fxAutoOn; fx.accountId=fxSelectedAccount;
         }
       } else {
-        state.fixedExpenses.push({ id:uid(), name:name, amount:amount, category:fxSelectedCat, day:day, auto:fxAutoOn, createdAt:todayISO() });
+        state.fixedExpenses.push({ id:uid(), name:name, amount:amount, category:fxSelectedCat, day:day, auto:fxAutoOn, accountId:fxSelectedAccount, createdAt:todayISO() });
       }
       saveState();
       renderFixedList(); renderFxPickerList(); renderDashboard();
@@ -2884,7 +2927,14 @@
   var vxSelectedCat = "alimentacion";
   var vxFilter = "all";
   var vxEditingId = null;
+  var vxSelectedAccount = null;
   function vxCatPick(id){ vxSelectedCat=id; renderCatGrid("vxCatGrid", vxSelectedCat, vxCatPick); }
+  function vxAccPick(id){ vxSelectedAccount=id; renderAccountGrid("vxAccGrid", vxSelectedAccount, vxAccPick, null, "Añade una cuenta primero."); }
+  function refreshVxAccField(){
+    var has = (state.accounts||[]).length>0;
+    document.getElementById("vxAccField").classList.toggle("hidden", !has);
+    if(has) renderAccountGrid("vxAccGrid", vxSelectedAccount, vxAccPick, null, "Añade una cuenta primero.");
+  }
 
   function resetVariableForm(){
     vxEditingId = null;
@@ -2895,6 +2945,8 @@
     document.getElementById("vxNote").value = "";
     vxSelectedCat = "alimentacion";
     renderCatGrid("vxCatGrid", vxSelectedCat, vxCatPick);
+    vxSelectedAccount = (state.accounts&&state.accounts[0]) ? state.accounts[0].id : null;
+    refreshVxAccField();
   }
   function openVariableEdit(id){
     var vx = state.variableExpenses.find(function(v){ return v.id===id; });
@@ -2907,6 +2959,8 @@
     document.getElementById("vxNote").value = vx.note || "";
     vxSelectedCat = vx.category;
     renderCatGrid("vxCatGrid", vxSelectedCat, vxCatPick);
+    vxSelectedAccount = vx.accountId || ((state.accounts&&state.accounts[0]) ? state.accounts[0].id : null);
+    refreshVxAccField();
     document.getElementById("modalVariable").classList.remove("hidden");
     window.setTimeout(function(){ document.getElementById("vxAmount").focus(); }, 150);
   }
@@ -2914,6 +2968,7 @@
   function initVariableForm(){
     document.getElementById("vxDate").value = todayISO();
     renderCatGrid("vxCatGrid", vxSelectedCat, vxCatPick);
+    refreshVxAccField();
     document.getElementById("vxSave").addEventListener("click", function(){
       var amount = parseFloat(document.getElementById("vxAmount").value.replace(",","."));
       var date = document.getElementById("vxDate").value || todayISO();
@@ -2922,10 +2977,10 @@
       if(vxEditingId){
         var vx = state.variableExpenses.find(function(v){ return v.id===vxEditingId; });
         if(vx){
-          vx.amount=amount; vx.category=vxSelectedCat; vx.note=note; vx.date=date;
+          vx.amount=amount; vx.category=vxSelectedCat; vx.note=note; vx.date=date; vx.accountId=vxSelectedAccount;
         }
       } else {
-        state.variableExpenses.push({ id:uid(), amount:amount, category:vxSelectedCat, note:note, date:date });
+        state.variableExpenses.push({ id:uid(), amount:amount, category:vxSelectedCat, note:note, date:date, accountId:vxSelectedAccount });
       }
       saveState();
       renderVariableChips(); renderVariableList(); renderDashboard();
@@ -2953,12 +3008,10 @@
     if(list.length===0){ el.innerHTML = '<div class="empty-note">'+(financeSearch.trim()?'Ningún gasto coincide con la búsqueda.':'No hay gastos variables aquí todavía.')+'</div>'; return; }
     el.innerHTML = list.map(function(v){
       var c = cat(v.category);
-      return '<div class="row" data-vx="'+v.id+'">' +
-        '<div class="row-top">' + badge(v.category) +
+      return '<div class="row row-flat" data-vx="'+v.id+'">' + badge(v.category) +
         '<div class="row-main"><div class="row-title">'+(v.note||c.name)+'</div>' +
         '<div class="row-sub">'+c.name+' · '+fmtDate(v.date)+'</div></div>' +
-        '</div>' +
-        '<div class="row-bottom"><div class="row-amt">'+fmt(v.amount)+'</div></div>' +
+        '<div class="row-amt">'+fmt(v.amount)+'</div>' +
         '</div>';
     }).join("");
     Array.prototype.forEach.call(el.querySelectorAll(".row[data-vx]"), function(row){
@@ -3119,16 +3172,14 @@
     el.innerHTML = items.map(function(fi){
       var loggedThisMonth = state.incomeLogs.some(function(l){ return l.fixedIncomeId===fi.id && l.month===cm; });
       var fic = incomeCat(fi.category);
-      return '<div class="row" data-fi="'+fi.id+'">' +
-        '<div class="row-top">' + incomeBadge(fi.category) +
+      return '<div class="row row-flat" data-fi="'+fi.id+'">' + incomeBadge(fi.category) +
         '<div class="row-main"><div class="row-title">'+fi.name+'</div>' +
-        '<div class="row-sub">'+fic.name+' · día '+fi.day+(fi.auto?' · automático':'')+'</div></div>' +
-        '</div>' +
-        '<div class="row-bottom"><div class="row-amt pos">+'+fmt(fi.amount)+'</div>' +
+        '<div class="row-sub">'+fic.name+' · día '+fi.day+(fi.auto?' · auto':'')+'</div></div>' +
+        '<div class="row-amt pos">+'+fmt(fi.amount)+'</div>' +
         (fi.auto
           ? '<span class="row-action'+(loggedThisMonth?' done':'')+'" style="pointer-events:none;">'+(loggedThisMonth?'Recibido':'Pendiente')+'</span>'
-          : '<button class="row-action'+(loggedThisMonth?' done':'')+'" data-markfi="'+fi.id+'">'+(loggedThisMonth?'Recibido ✓':'Marcar recibido')+'</button>') +
-        '</div></div>';
+          : '<button class="row-action'+(loggedThisMonth?' done':'')+'" data-markfi="'+fi.id+'">'+(loggedThisMonth?'Recibido ✓':'Marcar')+'</button>') +
+        '</div>';
     }).join("");
     Array.prototype.forEach.call(el.querySelectorAll("[data-markfi]"), function(btn){
       btn.addEventListener("click", function(){
@@ -3171,7 +3222,7 @@
         '<div class="row-amt pos">+'+fmt(fi.amount)+'</div>' +
         (fi.auto
           ? '<span class="row-action'+(loggedThisMonth?' done':'')+'" style="pointer-events:none;">'+(loggedThisMonth?'Recibido':'Pendiente')+'</span>'
-          : '<button class="row-action'+(loggedThisMonth?' done':'')+'" data-markfi="'+fi.id+'">'+(loggedThisMonth?'Recibido ✓':'Marcar recibido')+'</button>') +
+          : '<button class="row-action'+(loggedThisMonth?' done':'')+'" data-markfi="'+fi.id+'">'+(loggedThisMonth?'Recibido ✓':'Marcar')+'</button>') +
         '</div>';
     }).join("");
     Array.prototype.forEach.call(el.querySelectorAll("[data-markfi]"), function(btn){
@@ -3221,11 +3272,9 @@
     if(list.length===0){ el.innerHTML = '<div class="empty-note">'+(financeSearch.trim()?'Ningún ingreso coincide con la búsqueda.':'No hay ingresos registrados todavía.')+'</div>'; return; }
     el.innerHTML = list.map(function(i){
       var ic = incomeCat(i.category);
-      return '<div class="row" data-in="'+i.id+'">' +
-        '<div class="row-top">' + incomeBadge(i.category) +
+      return '<div class="row row-flat" data-in="'+i.id+'">' + incomeBadge(i.category) +
         '<div class="row-main"><div class="row-title">'+(i.name||ic.name)+'</div><div class="row-sub">'+ic.name+' · '+fmtDate(i.date)+'</div></div>' +
-        '</div>' +
-        '<div class="row-bottom"><div class="row-amt pos">+'+fmt(i.amount)+'</div></div>' +
+        '<div class="row-amt pos">+'+fmt(i.amount)+'</div>' +
         '</div>';
     }).join("");
     Array.prototype.forEach.call(el.querySelectorAll(".row[data-in]"), function(row){
