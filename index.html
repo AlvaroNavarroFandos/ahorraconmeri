@@ -497,13 +497,36 @@
   .transfer-section-title{ font-size:11px; color:var(--text-faint); font-weight:700; margin:14px 2px 6px; text-transform:uppercase; letter-spacing:0.3px; }
 
   /* ---------- Metas de ahorro ---------- */
-  .savegoal-row{ padding:13px 2px; border-bottom:1px solid var(--border); }
-  .savegoal-row:last-child{ border-bottom:none; }
-  .savegoal-row-top{ display:flex; align-items:center; gap:10px; margin-bottom:9px; }
-  .savegoal-row-name{ flex:1; font-size:13.5px; font-weight:700; }
-  .savegoal-row-amt{ font-size:12.5px; color:var(--text-dim); font-weight:600; }
-  .savegoal-eta{ font-size:11.5px; color:var(--text-faint); margin-top:7px; }
-  .savegoal-eta.done{ color:var(--accent); font-weight:700; }
+  .savegoal-card{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);
+    padding:18px 17px; margin-bottom:12px; position:relative;
+  }
+  .savegoal-card--done{ border-color:rgba(224,179,99,0.45); }
+  .savegoal-top{ display:flex; align-items:center; gap:13px; margin-bottom:15px; }
+  .savegoal-icon{
+    width:50px; height:50px; border-radius:16px; flex:0 0 auto;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .savegoal-icon svg{ width:24px; height:24px; }
+  .savegoal-info{ flex:1; min-width:0; }
+  .savegoal-name{ font-size:16.5px; font-weight:800; letter-spacing:-0.3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .savegoal-amt{ font-size:12.5px; color:var(--text-dim); font-weight:600; margin-top:3px; }
+  .savegoal-pct-badge{ font-size:15px; font-weight:800; letter-spacing:-0.2px; flex:0 0 auto; }
+  .savegoal-pct-badge.done{ color:var(--gold); }
+  .savegoal-bar-track{ height:10px; border-radius:7px; background:rgba(255,255,255,0.07); overflow:hidden; }
+  .savegoal-bar-fill{ height:100%; border-radius:7px; background:linear-gradient(90deg, var(--violet), var(--accent)); transition:width .3s; }
+  .savegoal-bar-fill.done{ background:linear-gradient(90deg, var(--gold-dim), var(--gold)); }
+  .savegoal-eta{ font-size:11.5px; color:var(--text-faint); margin-top:10px; }
+  .savegoal-eta.done{ color:var(--gold); font-weight:700; }
+  .savegoal-max-note{ color:var(--text-faint); font-size:12px; text-align:center; padding:6px 2px 2px; }
+
+  .icon-grid{ display:flex; flex-wrap:wrap; gap:10px; padding:4px 2px 2px; }
+  .icon-swatch{
+    width:44px; height:44px; border-radius:14px; display:flex; align-items:center; justify-content:center;
+    background:var(--surface-2); border:1px solid var(--border); color:var(--text-dim); cursor:pointer;
+  }
+  .icon-swatch svg{ width:21px; height:21px; }
+  .icon-swatch.sel{ border-color:var(--icon-color, var(--violet)); color:var(--icon-color, var(--violet)); background:var(--icon-color-soft, var(--violet-soft)); }
 
   /* ---------- Bottom nav ---------- */
   .tabbar{
@@ -814,11 +837,12 @@
     <div class="card-head" style="margin:22px 0 10px;">
       <div class="section-title" style="margin:0;">Metas de ahorro</div>
     </div>
-    <div class="card" id="saveGoalsList" style="margin-bottom:10px;"></div>
+    <div id="saveGoalsList" style="margin-bottom:4px;"></div>
     <button class="btn-add-budget" id="btnAddSaveGoal">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       Añadir meta
     </button>
+    <div class="savegoal-max-note hidden" id="saveGoalMaxNote">Máximo 3 metas a la vez</div>
 
     <div class="card-head" style="margin:22px 0 10px;">
       <div class="section-title" style="margin:0;">Presupuestos por categoría</div>
@@ -1059,6 +1083,7 @@
     <div class="sheet-title" id="saveGoalModalTitle">Nueva meta</div>
     <div class="field"><label>Nombre</label><input id="saveGoalName" placeholder="Ej. Casa, Coche, Viaje a Japón…"></div>
     <div class="field amount-field"><label>Cantidad objetivo</label><input id="saveGoalTarget" inputmode="decimal" placeholder="0"><span class="cur">€</span></div>
+    <div class="field"><label>Icono</label><div class="icon-grid" id="saveGoalIconGrid"></div></div>
     <button class="btn-primary" id="saveGoalSave">Guardar meta</button>
     <button class="btn-ghost hidden" id="saveGoalDelete">Eliminar meta</button>
   </div>
@@ -1352,8 +1377,8 @@
       { id:accFondo, name:"Fondo indexado", kind:"inversion", startingBalance:600, color:"#8d7bf2", createdAt:d(1) }
     ];
     s.savingsGoals = [
-      { id:uid(), name:"Viaje", target:1500, createdAt:d(1) },
-      { id:uid(), name:"Coche", target:8000, createdAt:d(1) }
+      { id:uid(), name:"Viaje", target:1500, icon:"plane", createdAt:d(1) },
+      { id:uid(), name:"Coche", target:8000, icon:"car", createdAt:d(1) }
     ];
     s.recurringTransfers = [
       { id:uid(), name:"Aportación fondo indexado", fromAccountId:accCorriente, toAccountId:accFondo, amount:100, day:5, auto:true, createdAt:d(1) }
@@ -1859,10 +1884,29 @@
   }
 
   /* ---------- Metas de ahorro ---------- */
+  var SAVEGOAL_ICONS = [
+    { id:"home", color:"#e0b363", svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5l9-8.5 9 8.5"/><path d="M5 10v10a1 1 0 001 1h4v-7h4v7h4a1 1 0 001-1V10"/></svg>' },
+    { id:"car", color:"#39c6ff", svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l1.8-5.4A2 2 0 016.7 6.2h10.6a2 2 0 011.9 1.4L21 13"/><rect x="2" y="13" width="20" height="6" rx="2"/><circle cx="7" cy="19.3" r="1.4"/><circle cx="17" cy="19.3" r="1.4"/></svg>' },
+    { id:"plane", color:"#2bdba3", svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>' },
+    { id:"heart", color:"#ff6b6b", svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.4 5.4 0 00-7.6 0L12 5.9l-1.2-1.3a5.4 5.4 0 00-7.6 7.7L12 21l8.8-8.7a5.4 5.4 0 000-7.7z"/></svg>' },
+    { id:"shield", color:"#7cd992", svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3.6v5.4c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V5.6L12 2z"/></svg>' },
+    { id:"gift", color:"#ff6bc3", svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="12" rx="1.3"/><path d="M3 13h18"/><path d="M12 9v12"/><path d="M12 9C9.5 9 8 7.3 8 5.8 8 4.5 9 3.6 10.2 3.9 11.6 4.3 12.3 6.4 12 9z"/><path d="M12 9c2.5 0 4-1.7 4-3.2 0-1.3-1-2.2-2.2-1.9C12.4 4.3 11.7 6.4 12 9z"/></svg>' },
+    { id:"graduation", color:"#9aa4ff", svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 9.5L12 5 2 9.5l10 4.5 10-4.5z"/><path d="M6 11.7v4.8c0 1.6 2.7 3 6 3s6-1.4 6-3v-4.8"/></svg>' },
+    { id:"star", color:"#8d7bf2", svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l3.1 6.5 7.1.8-5.3 4.9 1.5 7-6.4-3.6-6.4 3.6 1.5-7-5.3-4.9 7.1-.8z"/></svg>' }
+  ];
+  var MAX_SAVE_GOALS = 3;
+  function saveGoalIconInfo(id){
+    return SAVEGOAL_ICONS.find(function(x){ return x.id===id; }) || SAVEGOAL_ICONS[SAVEGOAL_ICONS.length-1];
+  }
+
   function renderSaveGoals(){
     var el = document.getElementById("saveGoalsList");
     if(!el) return;
     var goals = state.savingsGoals||[];
+    var addBtn = document.getElementById("btnAddSaveGoal");
+    if(addBtn) addBtn.classList.toggle("hidden", goals.length>=MAX_SAVE_GOALS);
+    var maxNote = document.getElementById("saveGoalMaxNote");
+    if(maxNote) maxNote.classList.toggle("hidden", goals.length<MAX_SAVE_GOALS);
     if(goals.length===0){
       el.innerHTML = '<div class="budget-empty-note">Todavía no has definido ninguna meta de ahorro.</div>';
       return;
@@ -1873,13 +1917,17 @@
       var pct = g.target>0 ? Math.max(0, Math.min(1, balance/g.target)) : 0;
       var remaining = Math.max(0, g.target-balance);
       var done = balance>=g.target;
-      var barColor = done ? "var(--accent)" : "var(--violet)";
-      return '<div class="savegoal-row" data-savegoaledit="'+g.id+'">' +
-        '<div class="savegoal-row-top">' +
-        '<div class="savegoal-row-name">'+g.name+'</div>' +
-        '<div class="savegoal-row-amt">'+fmt(Math.min(Math.max(balance,0),g.target))+' de '+fmt(g.target)+'</div>' +
+      var icon = saveGoalIconInfo(g.icon);
+      return '<div class="savegoal-card'+(done?' savegoal-card--done':'')+'" data-savegoaledit="'+g.id+'">' +
+        '<div class="savegoal-top">' +
+          '<div class="savegoal-icon" style="background:'+hexToRgba(icon.color,0.16)+';color:'+icon.color+';">'+icon.svg+'</div>' +
+          '<div class="savegoal-info">' +
+            '<div class="savegoal-name">'+g.name+'</div>' +
+            '<div class="savegoal-amt">'+fmt(Math.min(Math.max(balance,0),g.target))+' de '+fmt(g.target)+'</div>' +
+          '</div>' +
+          '<div class="savegoal-pct-badge'+(done?' done':'')+'">'+Math.round(pct*100)+'%</div>' +
         '</div>' +
-        '<div class="budget-bar-track"><div class="budget-bar-fill" style="width:'+(pct*100)+'%;background:'+barColor+';"></div></div>' +
+        '<div class="savegoal-bar-track"><div class="savegoal-bar-fill'+(done?' done':'')+'" style="width:'+(pct*100)+'%;"></div></div>' +
         '<div class="savegoal-eta'+(done?' done':'')+'">'+goalEtaLabel(remaining, rate)+'</div>' +
         '</div>';
     }).join("");
@@ -1889,13 +1937,30 @@
   }
 
   var saveGoalEditingId = null;
+  var saveGoalSelectedIcon = "star";
+  function setSaveGoalIcon(id){
+    saveGoalSelectedIcon = id;
+    renderIconGrid("saveGoalIconGrid", id, setSaveGoalIcon);
+  }
+  function renderIconGrid(containerId, selected, onPick){
+    var el = document.getElementById(containerId);
+    if(!el) return;
+    el.innerHTML = SAVEGOAL_ICONS.map(function(ic){
+      return '<div class="icon-swatch'+(ic.id===selected?' sel':'')+'" data-ic="'+ic.id+'" style="--icon-color:'+ic.color+'; --icon-color-soft:'+hexToRgba(ic.color,0.16)+';">'+ic.svg+'</div>';
+    }).join("");
+    Array.prototype.forEach.call(el.querySelectorAll(".icon-swatch"), function(sw){
+      sw.addEventListener("click", function(){ onPick(sw.getAttribute("data-ic")); });
+    });
+  }
   function openSaveGoalAdd(){
+    if((state.savingsGoals||[]).length>=MAX_SAVE_GOALS){ alert("Ya tienes 3 metas de ahorro activas. Elimina una para añadir otra."); return; }
     saveGoalEditingId = null;
     document.getElementById("saveGoalModalTitle").textContent = "Nueva meta";
     document.getElementById("saveGoalSave").textContent = "Guardar meta";
     document.getElementById("saveGoalName").value = "";
     document.getElementById("saveGoalTarget").value = "";
     document.getElementById("saveGoalDelete").classList.add("hidden");
+    setSaveGoalIcon("star");
     document.getElementById("modalSaveGoal").classList.remove("hidden");
     window.setTimeout(function(){ document.getElementById("saveGoalName").focus(); }, 150);
   }
@@ -1907,6 +1972,7 @@
     document.getElementById("saveGoalSave").textContent = "Guardar cambios";
     document.getElementById("saveGoalName").value = g.name;
     document.getElementById("saveGoalTarget").value = g.target;
+    setSaveGoalIcon(g.icon||"star");
     document.getElementById("saveGoalDelete").classList.remove("hidden");
     document.getElementById("modalSaveGoal").classList.remove("hidden");
     window.setTimeout(function(){ document.getElementById("saveGoalName").focus(); }, 150);
@@ -1924,10 +1990,11 @@
       if(!name || !target || target<=0){ shake(); return; }
       if(saveGoalEditingId){
         var g = (state.savingsGoals||[]).find(function(x){ return x.id===saveGoalEditingId; });
-        if(g){ g.name=name; g.target=target; }
+        if(g){ g.name=name; g.target=target; g.icon=saveGoalSelectedIcon; }
       } else {
         if(!state.savingsGoals) state.savingsGoals=[];
-        state.savingsGoals.push({ id:uid(), name:name, target:target, createdAt:todayISO() });
+        if(state.savingsGoals.length>=MAX_SAVE_GOALS){ shake(); return; }
+        state.savingsGoals.push({ id:uid(), name:name, target:target, icon:saveGoalSelectedIcon, createdAt:todayISO() });
       }
       saveState();
       closeModal("modalSaveGoal");
@@ -2187,10 +2254,8 @@
 
   /* ---------- Rendering: Goals ---------- */
   var GOAL_PERIODS = [
-    { key:"month",   label:"Mensual" },
-    { key:"quarter", label:"Trimestral" },
-    { key:"half",    label:"Semestral" },
-    { key:"year",    label:"Anual" }
+    { key:"month", label:"Mensual" },
+    { key:"year",  label:"Anual" }
   ];
   var PENCIL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5l4 4L7 21l-4.6.9.9-4.6z"/></svg>';
   var TARGET_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="4.4"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>';
