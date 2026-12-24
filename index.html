@@ -331,19 +331,19 @@
   #historyList .hist-month-label:first-child{ margin-top:0; }
   /* ---------- Swipe-to-edit / swipe-to-delete quick actions ---------- */
   .swipe-row{ position:relative; overflow:hidden; touch-action:pan-y; }
-  .swipe-row > .swipe-action{ position:absolute; inset:0; z-index:0; }
   .swipe-row > *:not(.swipe-action){ position:relative; z-index:1; }
   .swipe-action{
-    display:flex; align-items:center; gap:6px; padding:0 20px;
-    font-size:12.5px; font-weight:700; border-radius:10px;
-    opacity:0; transition:opacity .12s;
+    position:absolute; top:0; bottom:0; width:76px; z-index:0;
+    display:flex; align-items:center; justify-content:center;
+    opacity:0; pointer-events:none; transition:opacity .12s;
   }
-  .swipe-action svg{ width:16px; height:16px; flex:0 0 auto; }
-  .swipe-action.active{ opacity:1; }
-  .swipe-action.swipe-action--edit{ background:#2F6FED; color:#fff; justify-content:flex-start; }
-  .swipe-action.swipe-action--delete{ background:var(--danger); color:#fff; justify-content:flex-end; }
-  .swipe-row--r18 .swipe-action{ border-radius:18px; }
-  .swipe-row--r0 .swipe-action{ border-radius:0; }
+  .swipe-action svg{ width:19px; height:19px; flex:0 0 auto; }
+  .swipe-action.active{ opacity:1; pointer-events:auto; }
+  .swipe-action.swipe-action--edit{ left:0; background:#2F6FED; color:#fff; border-radius:10px 0 0 10px; }
+  .swipe-action.swipe-action--delete{ right:0; background:var(--danger); color:#fff; border-radius:0 10px 10px 0; }
+  .swipe-row--r18 .swipe-action--edit{ border-radius:18px 0 0 18px; }
+  .swipe-row--r18 .swipe-action--delete{ border-radius:0 18px 18px 0; }
+  .swipe-row--r0 .swipe-action--edit, .swipe-row--r0 .swipe-action--delete{ border-radius:0; }
   .row-action.done{ background:var(--accent-soft); border-color:rgba(43,219,163,0.38); color:var(--accent); }
   .row-toggle{
     flex:0 0 auto; width:38px; height:22px; border-radius:20px; background:var(--surface-2);
@@ -456,6 +456,18 @@
     width:100%; background:var(--surface-2); border:1px solid var(--border-strong); color:var(--text);
     font-weight:700; font-size:13.5px; padding:12px; border-radius:var(--radius-sm); margin-top:9px;
   }
+  .btn-danger{
+    width:100%; background:var(--danger); border:none; color:#fff; font-weight:700; font-size:14px;
+    padding:13px; border-radius:var(--radius-sm); box-shadow:0 8px 20px -8px rgba(255,107,107,0.5);
+  }
+  .btn-danger:active{ transform:translateY(1px); }
+  .confirm-icon{
+    width:52px; height:52px; border-radius:50%; background:var(--danger-soft); color:var(--danger);
+    display:flex; align-items:center; justify-content:center; margin:2px auto 14px;
+  }
+  .confirm-icon svg{ width:23px; height:23px; }
+  .confirm-title{ font-size:16px; font-weight:700; text-align:center; margin-bottom:4px; }
+  .confirm-sub{ font-size:13px; color:var(--text-faint); text-align:center; margin:0 0 18px; }
 
   /* ---------- Category budgets ---------- */
   .btn-add-budget{
@@ -671,7 +683,11 @@
     border-radius:22px 22px 0 0; padding:10px 16px 26px;
     box-shadow:0 -16px 40px -14px rgba(0,0,0,0.6);
   }
-  .sheet-handle{ width:36px; height:4px; border-radius:3px; background:var(--border-strong); margin:4px auto 14px; cursor:grab; touch-action:none; }
+  .sheet-handle{
+    width:100%; height:28px; display:flex; align-items:center; justify-content:center;
+    margin:-6px 0 4px; cursor:grab; touch-action:none;
+  }
+  .sheet-handle::after{ content:""; width:36px; height:4px; border-radius:3px; background:var(--border-strong); }
   .sheet{ will-change:transform; }
   .sheet-title{ font-size:13px; font-weight:700; color:var(--text-dim); margin:4px 2px 12px; }
   .sheet-opt{
@@ -1062,6 +1078,17 @@
       <div class="badge" style="background:var(--danger-soft);"><svg viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m2 0l-1 13a1 1 0 01-1 1H8a1 1 0 01-1-1L6 7"/></svg></div>
       <span style="color:var(--danger);">Eliminar</span>
     </div>
+  </div>
+</div>
+
+<div class="sheet-backdrop hidden" id="confirmDeleteSheet">
+  <div class="sheet" style="max-width:420px;">
+    <div class="sheet-handle"></div>
+    <div class="confirm-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m2 0l-1 13a1 1 0 01-1 1H8a1 1 0 01-1-1L6 7"/></svg></div>
+    <div class="confirm-title" id="confirmDeleteTitle">¿Eliminar este elemento?</div>
+    <div class="confirm-sub">Esta acción no se puede deshacer.</div>
+    <button class="btn-danger" id="confirmDeleteOk">Eliminar</button>
+    <button class="btn-ghost" id="confirmDeleteCancel" style="margin-top:9px;">Cancelar</button>
   </div>
 </div>
 
@@ -1691,10 +1718,7 @@
       wireRowLongPress(row, function(){
         var a = (state.accounts||[]).find(function(x){ return x.id===id; });
         return a ? a.name : "Cuenta";
-      }, function(){ openAccountEdit(id); }, function(){
-        var a = (state.accounts||[]).find(function(x){ return x.id===id; });
-        if(confirm('¿Eliminar la cuenta "'+(a?a.name:"esta cuenta")+'"?')) deleteAccount(id);
-      }, 18);
+      }, function(){ openAccountEdit(id); }, function(){ deleteAccount(id); }, 18);
     });
   }
 
@@ -2059,10 +2083,7 @@
       wireRowLongPress(row, function(){
         var g = (state.savingsGoals||[]).find(function(x){ return x.id===id; });
         return g ? g.name : "Meta de ahorro";
-      }, function(){ openSaveGoalEdit(id); }, function(){
-        var g = (state.savingsGoals||[]).find(function(x){ return x.id===id; });
-        if(confirm('¿Eliminar la meta "'+(g?g.name:"esta meta")+'"?')) deleteSaveGoal(id);
-      }, 18);
+      }, function(){ openSaveGoalEdit(id); }, function(){ deleteSaveGoal(id); }, 18);
     });
   }
 
@@ -2556,9 +2577,7 @@
       Array.prototype.forEach.call(el.querySelectorAll("[data-budgetedit]"), function(row){
         var id = row.getAttribute("data-budgetedit");
         row.addEventListener("click", function(){ openBudgetEdit(id); });
-        wireRowLongPress(row, function(){ return cat(id).name; }, function(){ openBudgetEdit(id); }, function(){
-          if(confirm('¿Quitar el presupuesto de "'+cat(id).name+'"?')) deleteBudget(id);
-        }, 0);
+        wireRowLongPress(row, function(){ return cat(id).name; }, function(){ openBudgetEdit(id); }, function(){ deleteBudget(id); }, 0);
       });
     }
     updateBudgetIndicators();
@@ -2859,8 +2878,7 @@
         var fx = state.fixedExpenses.find(function(f){ return f.id===id; });
         return fx ? fx.name : "Gasto fijo";
       }, function(){ openFixedEdit(id); }, function(){
-        var fx = state.fixedExpenses.find(function(f){ return f.id===id; });
-        if(confirm('¿Eliminar "'+(fx?fx.name:"este gasto fijo")+'"?')) deleteFixedExpense(id);
+        deleteFixedExpense(id);
       });
     });
   }
@@ -2906,8 +2924,7 @@
         document.getElementById("fixedExpensePicker").classList.add("hidden");
         openFixedEdit(id);
       }, function(){
-        var fx = state.fixedExpenses.find(function(f){ return f.id===id; });
-        if(confirm('¿Eliminar "'+(fx?fx.name:"este gasto fijo")+'"?')) deleteFixedExpense(id);
+        deleteFixedExpense(id);
       });
     });
   }
@@ -3085,8 +3102,7 @@
         var v = state.variableExpenses.find(function(x){ return x.id===id; });
         return v ? (v.note||cat(v.category).name) : "Gasto";
       }, function(){ openVariableEdit(id); }, function(){
-        var v = state.variableExpenses.find(function(x){ return x.id===id; });
-        if(confirm('¿Eliminar "'+(v?(v.note||cat(v.category).name):"este gasto")+'"?')) deleteVariableExpense(id);
+        deleteVariableExpense(id);
       });
     });
   }
@@ -3289,8 +3305,7 @@
         var fi = state.fixedIncomes.find(function(f){ return f.id===id; });
         return fi ? fi.name : "Ingreso fijo";
       }, function(){ openFixedIncomeEdit(id); }, function(){
-        var fi = state.fixedIncomes.find(function(f){ return f.id===id; });
-        if(confirm('¿Eliminar "'+(fi?fi.name:"este ingreso fijo")+'"?')) deleteFixedIncome(id);
+        deleteFixedIncome(id);
       });
     });
   }
@@ -3336,8 +3351,7 @@
         document.getElementById("fixedIncomePicker").classList.add("hidden");
         openFixedIncomeEdit(id);
       }, function(){
-        var fi = state.fixedIncomes.find(function(f){ return f.id===id; });
-        if(confirm('¿Eliminar "'+(fi?fi.name:"este ingreso fijo")+'"?')) deleteFixedIncome(id);
+        deleteFixedIncome(id);
       });
     });
   }
@@ -3373,8 +3387,7 @@
         var i = state.incomes.find(function(x){ return x.id===id; });
         return i ? (i.name||incomeCat(i.category).name) : "Ingreso";
       }, function(){ openIncomeEdit(id); }, function(){
-        var i = state.incomes.find(function(x){ return x.id===id; });
-        if(confirm('¿Eliminar "'+(i?(i.name||incomeCat(i.category).name):"este ingreso")+'"?')) deleteIncome(id);
+        deleteIncome(id);
       });
     });
   }
@@ -3453,7 +3466,7 @@
   /* ---------- Row long-press actions (edit / eliminar) ---------- */
   var rowActionCtx = null;
   function openRowActions(title, onEdit, onDelete){
-    rowActionCtx = { onEdit:onEdit, onDelete:onDelete };
+    rowActionCtx = { title:title, onEdit:onEdit, onDelete:onDelete };
     document.getElementById("rowActionTitle").textContent = title;
     document.getElementById("rowActionSheet").classList.remove("hidden");
   }
@@ -3466,11 +3479,30 @@
     });
     document.getElementById("rowActionDelete").addEventListener("click", function(){
       backdrop.classList.add("hidden");
-      if(rowActionCtx && rowActionCtx.onDelete) rowActionCtx.onDelete();
+      if(rowActionCtx && rowActionCtx.onDelete) requestDeleteConfirm(rowActionCtx.title, rowActionCtx.onDelete);
     });
   }
-  var SWIPE_EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
-  var SWIPE_DELETE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>';
+  var confirmDeleteAction = null;
+  function requestDeleteConfirm(title, action){
+    confirmDeleteAction = action;
+    document.getElementById("confirmDeleteTitle").textContent = '¿Eliminar "'+title+'"?';
+    document.getElementById("confirmDeleteSheet").classList.remove("hidden");
+  }
+  function initConfirmDeleteSheet(){
+    var backdrop = document.getElementById("confirmDeleteSheet");
+    backdrop.addEventListener("click", function(e){ if(e.target===backdrop) backdrop.classList.add("hidden"); });
+    document.getElementById("confirmDeleteCancel").addEventListener("click", function(){
+      backdrop.classList.add("hidden"); confirmDeleteAction = null;
+    });
+    document.getElementById("confirmDeleteOk").addEventListener("click", function(){
+      backdrop.classList.add("hidden");
+      var action = confirmDeleteAction; confirmDeleteAction = null;
+      if(action) action();
+    });
+  }
+  var SWIPE_EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5l4 4L7 21l-4.6.9.9-4.6z"/></svg>';
+  var SWIPE_DELETE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m2 0l-1 13a1 1 0 01-1 1H8a1 1 0 01-1-1L6 7"/></svg>';
+  var openSwipeRow = null;
   function wireRowLongPress(rowEl, getTitle, onEdit, onDelete, radius){
     var wrap = document.createElement("div");
     wrap.className = "swipe-row" + (radius===18 ? " swipe-row--r18" : (radius===0 ? " swipe-row--r0" : ""));
@@ -3480,8 +3512,9 @@
     wrap.appendChild(action);
     wrap.appendChild(rowEl);
 
-    var MAX = 92, THRESHOLD = 58;
-    var timer = null, moved = false, sx = 0, sy = 0, pressing = false, dragging = false, dx = 0, dir = null;
+    var ACTION_W = 76, SNAP = 30;
+    var timer = null, moved = false, sx = 0, sy = 0, pressing = false, dragging = false, dx = 0, dir = null, open = null, baseDx = 0, suppressClick = false;
+    var api = { close: closeSwipe };
     function cancelPress(){
       clearTimeout(timer); timer = null;
       if(pressing){ rowEl.classList.remove("row-pressing"); pressing = false; }
@@ -3489,25 +3522,39 @@
     function setDir(next){
       if(dir===next) return;
       dir = next;
-      if(dir==="edit"){ action.className = "swipe-action swipe-action--edit active"; action.innerHTML = SWIPE_EDIT_ICON+'<span>Editar</span>'; }
-      else if(dir==="delete"){ action.className = "swipe-action swipe-action--delete active"; action.innerHTML = SWIPE_DELETE_ICON+'<span>Eliminar</span>'; }
+      if(dir==="edit"){ action.className = "swipe-action swipe-action--edit active"; action.innerHTML = SWIPE_EDIT_ICON; }
+      else if(dir==="delete"){ action.className = "swipe-action swipe-action--delete active"; action.innerHTML = SWIPE_DELETE_ICON; }
       else { action.className = "swipe-action"; action.innerHTML = ""; }
     }
-    function resetSwipe(animate){
-      rowEl.style.transition = animate!==false ? "transform .22s cubic-bezier(.2,.8,.2,1)" : "none";
-      rowEl.style.transform = "translateX(0px)";
-      dx = 0; setDir(null);
+    function setPos(px, animate){
+      rowEl.style.transition = animate ? "transform .2s cubic-bezier(.2,.8,.2,1)" : "none";
+      rowEl.style.transform = "translateX("+px+"px)";
+    }
+    function closeSwipe(animate){
+      if(openSwipeRow===api) openSwipeRow = null;
+      open = null; dx = 0; setPos(0, animate!==false); setDir(null);
+    }
+    function openSwipe(side, animate){
+      if(openSwipeRow && openSwipeRow!==api) openSwipeRow.close(true);
+      open = side; dx = side==="edit" ? ACTION_W : -ACTION_W;
+      setPos(dx, animate!==false); setDir(side);
+      openSwipeRow = api;
     }
     rowEl.addEventListener("pointerdown", function(e){
       if(e.target.closest("button")) return;
-      moved = false; dragging = false; dx = 0; sx = e.clientX; sy = e.clientY;
-      pressing = true; rowEl.classList.add("row-pressing");
+      if(action.contains(e.target)) return;
+      moved = false; dragging = false; sx = e.clientX; sy = e.clientY;
+      baseDx = open==="edit" ? ACTION_W : (open==="delete" ? -ACTION_W : 0);
+      pressing = open===null;
       rowEl.style.transition = "none";
-      timer = setTimeout(function(){
-        pressing = false; rowEl.classList.remove("row-pressing");
-        if(navigator.vibrate){ try{ navigator.vibrate(10); }catch(err){} }
-        openRowActions(getTitle(), onEdit, onDelete);
-      }, 480);
+      if(pressing){
+        rowEl.classList.add("row-pressing");
+        timer = setTimeout(function(){
+          pressing = false; rowEl.classList.remove("row-pressing");
+          if(navigator.vibrate){ try{ navigator.vibrate(10); }catch(err){} }
+          openRowActions(getTitle(), onEdit, onDelete);
+        }, 480);
+      }
     });
     rowEl.addEventListener("pointermove", function(e){
       var mdx = e.clientX-sx, mdy = e.clientY-sy;
@@ -3522,8 +3569,8 @@
       }
       if(dragging){
         e.preventDefault();
-        dx = Math.max(-MAX, Math.min(MAX, mdx));
-        rowEl.style.transform = "translateX("+dx+"px)";
+        dx = Math.max(-ACTION_W, Math.min(ACTION_W, baseDx+mdx));
+        setPos(dx, false);
         setDir(dx>6 ? "edit" : (dx<-6 ? "delete" : null));
       }
     });
@@ -3531,15 +3578,28 @@
       cancelPress();
       if(dragging){
         dragging = false;
-        var fireEdit = dx>=THRESHOLD, fireDelete = dx<=-THRESHOLD;
-        resetSwipe(true);
-        if(fireEdit && onEdit) onEdit();
-        else if(fireDelete && onDelete) onDelete();
+        suppressClick = true;
+        if(dx>=SNAP) openSwipe("edit", true);
+        else if(dx<=-SNAP) openSwipe("delete", true);
+        else closeSwipe(true);
       }
     }
     ["pointerup","pointercancel"].forEach(function(ev){ rowEl.addEventListener(ev, endDrag); });
     rowEl.addEventListener("pointerleave", function(){ if(!dragging) cancelPress(); });
     rowEl.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+    rowEl.addEventListener("click", function(e){
+      if(suppressClick){ suppressClick = false; return; }
+      if(open){ e.stopPropagation(); e.preventDefault(); closeSwipe(true); }
+    }, true);
+    action.addEventListener("click", function(e){
+      e.stopPropagation();
+      if(dir==="edit"){ closeSwipe(false); if(onEdit) onEdit(); }
+      else if(dir==="delete"){
+        var title = getTitle();
+        closeSwipe(false);
+        requestDeleteConfirm(title, function(){ if(onDelete) onDelete(); });
+      }
+    });
   }
 
   function initSheetSwipeClose(){
@@ -3888,6 +3948,7 @@
     initFinanceSeg();
     initFinanceSearch();
     initRowActions();
+    initConfirmDeleteSheet();
     initSheetSwipeClose();
     initGoals();
     initSaveGoals();
