@@ -324,6 +324,26 @@
     background:#1b1b1b; border:1px solid rgba(255,255,255,0.05);
     border-radius:14px; padding:12px 13px; border-bottom:none;
   }
+  .hist-month-label{
+    font-size:11px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase;
+    color:var(--text-faint); padding:2px 4px; margin-top:10px;
+  }
+  #historyList .hist-month-label:first-child{ margin-top:0; }
+  /* ---------- Swipe-to-edit / swipe-to-delete quick actions ---------- */
+  .swipe-row{ position:relative; overflow:hidden; touch-action:pan-y; }
+  .swipe-row > .swipe-action{ position:absolute; inset:0; z-index:0; }
+  .swipe-row > *:not(.swipe-action){ position:relative; z-index:1; }
+  .swipe-action{
+    display:flex; align-items:center; gap:6px; padding:0 20px;
+    font-size:12.5px; font-weight:700; border-radius:10px;
+    opacity:0; transition:opacity .12s;
+  }
+  .swipe-action svg{ width:16px; height:16px; flex:0 0 auto; }
+  .swipe-action.active{ opacity:1; }
+  .swipe-action.swipe-action--edit{ background:#2F6FED; color:#fff; justify-content:flex-start; }
+  .swipe-action.swipe-action--delete{ background:var(--danger); color:#fff; justify-content:flex-end; }
+  .swipe-row--r18 .swipe-action{ border-radius:18px; }
+  .swipe-row--r0 .swipe-action{ border-radius:0; }
   .row-action.done{ background:var(--accent-soft); border-color:rgba(43,219,163,0.38); color:var(--accent); }
   .row-toggle{
     flex:0 0 auto; width:38px; height:22px; border-radius:20px; background:var(--surface-2);
@@ -651,7 +671,8 @@
     border-radius:22px 22px 0 0; padding:10px 16px 26px;
     box-shadow:0 -16px 40px -14px rgba(0,0,0,0.6);
   }
-  .sheet-handle{ width:36px; height:4px; border-radius:3px; background:var(--border-strong); margin:4px auto 14px; }
+  .sheet-handle{ width:36px; height:4px; border-radius:3px; background:var(--border-strong); margin:4px auto 14px; cursor:grab; touch-action:none; }
+  .sheet{ will-change:transform; }
   .sheet-title{ font-size:13px; font-weight:700; color:var(--text-dim); margin:4px 2px 12px; }
   .sheet-opt{
     display:flex; align-items:center; gap:12px; padding:13px 6px; border-radius:14px;
@@ -1665,7 +1686,15 @@
         '</div>';
     }).join("");
     Array.prototype.forEach.call(el.querySelectorAll(".account-card[data-acc]"), function(row){
-      row.addEventListener("click", function(){ openAccountEdit(row.getAttribute("data-acc")); });
+      var id = row.getAttribute("data-acc");
+      row.addEventListener("click", function(){ openAccountEdit(id); });
+      wireRowLongPress(row, function(){
+        var a = (state.accounts||[]).find(function(x){ return x.id===id; });
+        return a ? a.name : "Cuenta";
+      }, function(){ openAccountEdit(id); }, function(){
+        var a = (state.accounts||[]).find(function(x){ return x.id===id; });
+        if(confirm('¿Eliminar la cuenta "'+(a?a.name:"esta cuenta")+'"?')) deleteAccount(id);
+      }, 18);
     });
   }
 
@@ -2025,7 +2054,15 @@
         '</div>';
     }).join("");
     Array.prototype.forEach.call(el.querySelectorAll("[data-savegoaledit]"), function(row){
-      row.addEventListener("click", function(){ openSaveGoalEdit(row.getAttribute("data-savegoaledit")); });
+      var id = row.getAttribute("data-savegoaledit");
+      row.addEventListener("click", function(){ openSaveGoalEdit(id); });
+      wireRowLongPress(row, function(){
+        var g = (state.savingsGoals||[]).find(function(x){ return x.id===id; });
+        return g ? g.name : "Meta de ahorro";
+      }, function(){ openSaveGoalEdit(id); }, function(){
+        var g = (state.savingsGoals||[]).find(function(x){ return x.id===id; });
+        if(confirm('¿Eliminar la meta "'+(g?g.name:"esta meta")+'"?')) deleteSaveGoal(id);
+      }, 18);
     });
   }
 
@@ -2517,10 +2554,19 @@
           '</div>';
       }).join("");
       Array.prototype.forEach.call(el.querySelectorAll("[data-budgetedit]"), function(row){
-        row.addEventListener("click", function(){ openBudgetEdit(row.getAttribute("data-budgetedit")); });
+        var id = row.getAttribute("data-budgetedit");
+        row.addEventListener("click", function(){ openBudgetEdit(id); });
+        wireRowLongPress(row, function(){ return cat(id).name; }, function(){ openBudgetEdit(id); }, function(){
+          if(confirm('¿Quitar el presupuesto de "'+cat(id).name+'"?')) deleteBudget(id);
+        }, 0);
       });
     }
     updateBudgetIndicators();
+  }
+  function deleteBudget(id){
+    if(state.categoryBudgets && state.categoryBudgets[id]!==undefined) delete state.categoryBudgets[id];
+    saveState();
+    renderBudgets();
   }
 
   var budgetSelectedCat = null;
@@ -3382,13 +3428,23 @@
     }
     items.sort(function(a,b){ return a.date<b.date?1:-1; });
     if(items.length===0){ el.innerHTML = '<div class="empty-note">Ningún movimiento coincide con estos filtros.</div>'; return; }
-    el.innerHTML = items.map(function(it){
+    var html = "", lastMonthKey = null;
+    items.forEach(function(it){
+      var d = new Date(it.date+"T00:00:00");
+      var mkey = d.getFullYear()+"-"+d.getMonth();
+      if(mkey!==lastMonthKey){
+        var mname = MONTHS[d.getMonth()];
+        var label = mname.charAt(0).toUpperCase()+mname.slice(1)+" "+d.getFullYear();
+        html += '<div class="hist-month-label">'+label+'</div>';
+        lastMonthKey = mkey;
+      }
       var icon = it.isIncome ? incomeBadge(it.cat) : badge(it.cat);
       var tag = it.kind==="fixed" ? " · fijo" : (it.kind==="variable" ? " · variable" : "");
-      return '<div class="row row-flat">'+icon+
+      html += '<div class="row row-flat">'+icon+
         '<div class="row-main"><div class="row-title">'+it.title+'</div><div class="row-sub">'+fmtDate(it.date)+tag+'</div></div>' +
         '<div class="row-amt '+(it.amount>0?'pos':'neg')+'">'+(it.amount>0?'+':'')+fmt(it.amount)+'</div></div>';
-    }).join("");
+    });
+    el.innerHTML = html;
   }
 
   /* ---------- Shared UI bits ---------- */
@@ -3413,16 +3469,40 @@
       if(rowActionCtx && rowActionCtx.onDelete) rowActionCtx.onDelete();
     });
   }
-  function wireRowLongPress(rowEl, getTitle, onEdit, onDelete){
-    var timer = null, moved = false, sx = 0, sy = 0, pressing = false;
-    function cancel(){
+  var SWIPE_EDIT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+  var SWIPE_DELETE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>';
+  function wireRowLongPress(rowEl, getTitle, onEdit, onDelete, radius){
+    var wrap = document.createElement("div");
+    wrap.className = "swipe-row" + (radius===18 ? " swipe-row--r18" : (radius===0 ? " swipe-row--r0" : ""));
+    rowEl.parentNode.insertBefore(wrap, rowEl);
+    var action = document.createElement("div");
+    action.className = "swipe-action";
+    wrap.appendChild(action);
+    wrap.appendChild(rowEl);
+
+    var MAX = 92, THRESHOLD = 58;
+    var timer = null, moved = false, sx = 0, sy = 0, pressing = false, dragging = false, dx = 0, dir = null;
+    function cancelPress(){
       clearTimeout(timer); timer = null;
       if(pressing){ rowEl.classList.remove("row-pressing"); pressing = false; }
     }
+    function setDir(next){
+      if(dir===next) return;
+      dir = next;
+      if(dir==="edit"){ action.className = "swipe-action swipe-action--edit active"; action.innerHTML = SWIPE_EDIT_ICON+'<span>Editar</span>'; }
+      else if(dir==="delete"){ action.className = "swipe-action swipe-action--delete active"; action.innerHTML = SWIPE_DELETE_ICON+'<span>Eliminar</span>'; }
+      else { action.className = "swipe-action"; action.innerHTML = ""; }
+    }
+    function resetSwipe(animate){
+      rowEl.style.transition = animate!==false ? "transform .22s cubic-bezier(.2,.8,.2,1)" : "none";
+      rowEl.style.transform = "translateX(0px)";
+      dx = 0; setDir(null);
+    }
     rowEl.addEventListener("pointerdown", function(e){
       if(e.target.closest("button")) return;
-      moved = false; sx = e.clientX; sy = e.clientY;
+      moved = false; dragging = false; dx = 0; sx = e.clientX; sy = e.clientY;
       pressing = true; rowEl.classList.add("row-pressing");
+      rowEl.style.transition = "none";
       timer = setTimeout(function(){
         pressing = false; rowEl.classList.remove("row-pressing");
         if(navigator.vibrate){ try{ navigator.vibrate(10); }catch(err){} }
@@ -3430,11 +3510,72 @@
       }, 480);
     });
     rowEl.addEventListener("pointermove", function(e){
-      if(!timer) return;
-      if(Math.abs(e.clientX-sx)>10 || Math.abs(e.clientY-sy)>10){ moved = true; cancel(); }
+      var mdx = e.clientX-sx, mdy = e.clientY-sy;
+      if(!dragging && !moved){
+        if(Math.abs(mdx)>10 || Math.abs(mdy)>10){
+          moved = true; cancelPress();
+          if(Math.abs(mdx) > Math.abs(mdy)*1.2){
+            dragging = true;
+            try{ rowEl.setPointerCapture(e.pointerId); }catch(err){}
+          }
+        }
+      }
+      if(dragging){
+        e.preventDefault();
+        dx = Math.max(-MAX, Math.min(MAX, mdx));
+        rowEl.style.transform = "translateX("+dx+"px)";
+        setDir(dx>6 ? "edit" : (dx<-6 ? "delete" : null));
+      }
     });
-    ["pointerup","pointercancel","pointerleave"].forEach(function(ev){ rowEl.addEventListener(ev, cancel); });
+    function endDrag(){
+      cancelPress();
+      if(dragging){
+        dragging = false;
+        var fireEdit = dx>=THRESHOLD, fireDelete = dx<=-THRESHOLD;
+        resetSwipe(true);
+        if(fireEdit && onEdit) onEdit();
+        else if(fireDelete && onDelete) onDelete();
+      }
+    }
+    ["pointerup","pointercancel"].forEach(function(ev){ rowEl.addEventListener(ev, endDrag); });
+    rowEl.addEventListener("pointerleave", function(){ if(!dragging) cancelPress(); });
     rowEl.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  }
+
+  function initSheetSwipeClose(){
+    Array.prototype.forEach.call(document.querySelectorAll(".sheet-handle"), function(handle){
+      var sheet = handle.closest(".sheet");
+      var backdrop = handle.closest(".sheet-backdrop");
+      if(!sheet || !backdrop) return;
+      var sy = 0, dy = 0, dragging = false;
+      handle.addEventListener("pointerdown", function(e){
+        sy = e.clientY; dy = 0; dragging = true;
+        sheet.style.transition = "none";
+        try{ handle.setPointerCapture(e.pointerId); }catch(err){}
+      });
+      handle.addEventListener("pointermove", function(e){
+        if(!dragging) return;
+        dy = Math.max(0, e.clientY - sy);
+        sheet.style.transform = "translateY("+dy+"px)";
+      });
+      function end(){
+        if(!dragging) return;
+        dragging = false;
+        sheet.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1)";
+        if(dy>70){
+          sheet.style.transform = "translateY(100%)";
+          window.setTimeout(function(){
+            backdrop.classList.add("hidden");
+            sheet.style.transition = "none";
+            sheet.style.transform = "";
+          }, 200);
+        } else {
+          sheet.style.transform = "translateY(0px)";
+        }
+      }
+      handle.addEventListener("pointerup", end);
+      handle.addEventListener("pointercancel", end);
+    });
   }
 
   function deleteFixedExpense(id){
@@ -3747,6 +3888,7 @@
     initFinanceSeg();
     initFinanceSearch();
     initRowActions();
+    initSheetSwipeClose();
     initGoals();
     initSaveGoals();
     initAccountForm();
